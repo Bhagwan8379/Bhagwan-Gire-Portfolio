@@ -62,8 +62,13 @@ export const authApi = createApi({
                 invalidatesTags: ["auth"]
             }),
 
+            GetVoiceSecretSentence: builder.query({
+                query: () => "/voice-secret-sentence",
+                providesTags: ["auth"]
+            }),
+
         }
     }
 })
 
-export const { useAdminLoginMutation, useVoiceLoginAdminMutation, useAdminLogoutMutation } = authApi
+export const { useAdminLoginMutation, useVoiceLoginAdminMutation, useAdminLogoutMutation, useGetVoiceSecretSentenceQuery } = authApi

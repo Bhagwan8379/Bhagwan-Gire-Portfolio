@@ -21,3 +21,14 @@ exports.DeleteEducation = expressAsyncHandler(async (req, res) => {
     await Education.findByIdAndDelete(id)
     res.status(200).json({ message: "Education Delete Success" })
 })
+
+exports.UpdateEducation = expressAsyncHandler(async (req, res) => {
+    const { id } = req.params
+    const { degree, stream, year, institute, college } = req.body
+    const { isError, error } = checkEmpty({ degree, stream, year, institute })
+    if (isError) {
+        return res.status(400).json({ message: "All Fields Required", error })
+    }
+    await Education.findByIdAndUpdate(id, { degree, stream, institute, year, college })
+    res.status(200).json({ message: "Education Update Success" })
+})

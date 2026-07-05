@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import clsx from 'clsx';
-import { useAdminLoginMutation, useVoiceLoginAdminMutation } from '../redux/api/authApi';
+import { useAdminLoginMutation, useVoiceLoginAdminMutation, useGetVoiceSecretSentenceQuery } from '../redux/api/authApi';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { X, Mic, Mail, Github, Linkedin } from 'lucide-react';
@@ -121,6 +121,7 @@ const FooterTheme6 = () => {
     const [showModal, setShowModal] = useState(false);
     const [Login, { isSuccess, isLoading, isError }] = useAdminLoginMutation();
     const [voiceLogin, { isLoading: isProcessingVoice }] = useVoiceLoginAdminMutation();
+    const { data: voiceSentenceData } = useGetVoiceSecretSentenceQuery();
     const navigate = useNavigate();
 
     /* Voice login state */
@@ -131,7 +132,7 @@ const FooterTheme6 = () => {
     const speechRef        = useRef(null);
     const audioChunksRef   = useRef([]);
     const spokenTextRef    = useRef('');
-    const ADMIN_SECRET_SENTENCE = 'hi jarvis';
+    const ADMIN_SECRET_SENTENCE = voiceSentenceData?.voiceSecretSentence || 'hi Jarvis';
 
     /* Refs */
     const footerRef  = useRef(null);
@@ -238,23 +239,14 @@ const FooterTheme6 = () => {
             mediaRecorderRef.current.onstop = async () => {
                 const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
 
-                // Sanitized matching to ignore case, punctuation, and extra spaces
-                const cleanSpoken = spokenTextRef.current.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-                const cleanSecret = ADMIN_SECRET_SENTENCE.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-
-                if (cleanSpoken !== cleanSecret) {
-                    const whatWasSpoken = spokenTextRef.current ? `"${spokenTextRef.current}"` : "nothing";
-                    toast.error(`Sentence did not match. You said: ${whatWasSpoken}`);
-                    setVoiceError(`Sentence did not match. You said: ${whatWasSpoken}`);
-                    setIsRecording(false); // Reset to allow another attempt
-                    return;
-                }
+                // Send to backend for verification
                 try {
                     const res = await voiceLogin(blob).unwrap();
                     if (res.success) { toast.success('✦ Voice login success!'); setShowModal(false); navigate('/admin'); }
                     else throw new Error(res.message);
                 } catch (e) {
                     setVoiceError(e.data?.message || e.message || 'Voice login failed.'); toast.error(`✕ ${e.message}`);
+                    setIsRecording(false); // Reset to allow another attempt
                 }
             };
             speechRef.current = new SR();
@@ -474,9 +466,13 @@ const FooterTheme6 = () => {
                                 <Mic size={14} />
                                 {isRecording ? 'Stop Recording' : isProcessingVoice ? 'Verifying···' : 'Voice Login'}
                             </button>
-                            {isRecording && (
+                            {isRecording ? (
                                 <p style={{ fontFamily: 'var(--ob-font-mono)', fontSize: '10px', color: '#E55', marginTop: '8px', letterSpacing: '0.1em' }}>
-                                    ● Listening···
+                                    ● Say: "{ADMIN_SECRET_SENTENCE}"
+                                </p>
+                            ) : (
+                                <p style={{ fontFamily: 'var(--ob-font-mono)', fontSize: '10px', color: 'var(--ob-text-muted)', marginTop: '8px', letterSpacing: '0.1em' }}>
+                                    Voice Command: <span style={{ color: 'var(--ob-gold)' }}>"{ADMIN_SECRET_SENTENCE}"</span>
                                 </p>
                             )}
                             {spokenText && (

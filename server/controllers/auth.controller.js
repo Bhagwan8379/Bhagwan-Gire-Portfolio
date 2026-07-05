@@ -77,19 +77,33 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
             return res.status(500).json({ message: "AssemblyAI API key not configured." });
         }
 
+        const adminUser = await Auth.findOne();
+        if (!adminUser) {
+            return res.status(404).json({ message: "No admin user found in the system." });
+        }
+
         const client = new AssemblyAI({ apiKey: ASSEMBLYAI_API_KEY });
         const userAudioPath = req.file.path;
 
         // 1. Transcribe user's audio to check the sentence
         const userTranscript = await client.transcripts.create({ audio_url: userAudioPath });
 
+        if (!userTranscript.text) {
+            fs.unlinkSync(userAudioPath); // Clean up uploaded file
+            return res.status(401).json({ 
+                message: "No speech detected in the audio file. Please speak clearly.", 
+                success: false 
+            });
+        }
+
+        const secretSentence = adminUser.voiceSecretSentence || ADMIN_SECRET_SENTENCE;
         const cleanUserText = userTranscript.text.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-        const cleanSecretText = ADMIN_SECRET_SENTENCE.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+        const cleanSecretText = secretSentence.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 
         if (cleanUserText !== cleanSecretText) {
             fs.unlinkSync(userAudioPath); // Clean up uploaded file
             return res.status(401).json({ 
-                message: `Sentence mismatch. Expected: "${ADMIN_SECRET_SENTENCE}", Transcribed: "${userTranscript.text}"`, 
+                message: `Sentence mismatch. Expected: "${secretSentence}", Transcribed: "${userTranscript.text}"`, 
                 success: false 
             });
         }
@@ -98,9 +112,15 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
         // A simple 'similarity' check can be simulated by checking the number of speakers.
         // If both the reference audio and the user's audio contain only one speaker,
         // we can infer it's likely the same person. This is a creative workaround.
-        const referenceAudioPath = path.join(__dirname, '..', 'voice_data', ADMIN_VOICE_FILE);
+        let referenceAudioPath;
+        if (adminUser.voiceReferenceFile) {
+            referenceAudioPath = path.join(__dirname, '..', adminUser.voiceReferenceFile);
+        } else {
+            referenceAudioPath = path.join(__dirname, '..', 'voice_data', ADMIN_VOICE_FILE);
+        }
+
         if (!fs.existsSync(referenceAudioPath)) {
-             fs.unlinkSync(userAudioPath);
+            fs.unlinkSync(userAudioPath);
             return res.status(500).json({ message: "Admin voice sample not found on server." });
         }
 
@@ -120,8 +140,6 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
         }
 
         // 3. If both checks pass, grant login
-        // Since it's a DB-free demo login, we find the first admin user to generate a token for.
-        const adminUser = await Auth.findOne();
         if (!adminUser) {
             return res.status(404).json({ message: "No admin user found in the system." });
         }
@@ -157,3 +175,72 @@ exports.logoutAdmin = expressAsyncHandler(async (req, res) => {
     res.clearCookie("Admin")
     res.json({ message: "Logout Success" })
 })
+
+exports.GetBiometrics = expressAsyncHandler(async (req, res) => {
+    const admin = await Auth.findById(req.user);
+    if (!admin) {
+        return res.status(404).json({ message: "Admin not found" });
+    }
+    res.status(200).json({
+        success: true,
+        voiceSecretSentence: admin.voiceSecretSentence || "hi Jarvis",
+        hasVoiceReference: !!admin.voiceReferenceFile
+    });
+});
+
+exports.UpdateBiometrics = expressAsyncHandler(async (req, res) => {
+    const { voiceSecretSentence } = req.body;
+    const admin = await Auth.findById(req.user);
+    if (!admin) {
+        if (req.file && fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+        return res.status(404).json({ message: "Admin not found" });
+    }
+
+    if (voiceSecretSentence) {
+        admin.voiceSecretSentence = voiceSecretSentence;
+    }
+
+    if (req.file) {
+        // We received a new reference voice file! Move it to server's voice_data folder
+        const voiceDir = path.join(__dirname, '..', 'voice_data');
+        if (!fs.existsSync(voiceDir)) {
+            fs.mkdirSync(voiceDir, { recursive: true });
+        }
+        
+        // Delete old custom file if it exists
+        if (admin.voiceReferenceFile) {
+            const oldPath = path.join(__dirname, '..', admin.voiceReferenceFile);
+            if (fs.existsSync(oldPath)) {
+                try {
+                    fs.unlinkSync(oldPath);
+                } catch (e) {
+                    console.log("Error deleting old voice reference:", e);
+                }
+            }
+        }
+
+        const filename = `reference_${admin._id}_${Date.now()}.wav`;
+        const destPath = path.join(voiceDir, filename);
+        fs.renameSync(req.file.path, destPath);
+
+        admin.voiceReferenceFile = path.join('voice_data', filename).replace(/\\/g, '/');
+    }
+
+    await admin.save();
+    res.status(200).json({
+        message: "Biometrics updated successfully",
+        success: true,
+        data: {
+            voiceSecretSentence: admin.voiceSecretSentence,
+            hasVoiceReference: !!admin.voiceReferenceFile
+        }
+    });
+});
+
+exports.GetVoiceSecretSentence = expressAsyncHandler(async (req, res) => {
+    const adminUser = await Auth.findOne();
+    const sentence = adminUser ? (adminUser.voiceSecretSentence || ADMIN_SECRET_SENTENCE) : ADMIN_SECRET_SENTENCE;
+    res.status(200).json({ success: true, voiceSecretSentence: sentence });
+});

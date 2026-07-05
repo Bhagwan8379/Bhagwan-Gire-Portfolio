@@ -3,7 +3,7 @@ import { Mail, Github, Linkedin, X, Mic } from 'lucide-react';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import clsx from 'clsx';
-import { useAdminLoginMutation, useVoiceLoginAdminMutation } from '../redux/api/authApi';
+import { useAdminLoginMutation, useVoiceLoginAdminMutation, useGetVoiceSecretSentenceQuery } from '../redux/api/authApi';
 import { toast } from 'sonner';
 import { Meta, useNavigate } from 'react-router-dom';
 
@@ -11,6 +11,7 @@ const Footer = ({ isDark }) => {
     const [showModal, setShowModal] = useState(false);
     const [Login, { isSuccess, isLoading, isError, error }] = useAdminLoginMutation();
     const [voiceLogin, { isLoading: isProcessingVoice, isError: isVoiceError }] = useVoiceLoginAdminMutation();
+    const { data: voiceSentenceData } = useGetVoiceSecretSentenceQuery();
     const navigate = useNavigate();
 
     // Voice Login State
@@ -22,8 +23,7 @@ const Footer = ({ isDark }) => {
     const audioChunksRef = useRef([]);
     const spokenTextRef = useRef("");
 
-    // NOTE: This must match the sentence on the backend
-    const ADMIN_SECRET_SENTENCE = "hi jarvis";
+    const ADMIN_SECRET_SENTENCE = voiceSentenceData?.voiceSecretSentence || "hi Jarvis";
 
 
     const handleMouseDown = (e) => {
@@ -93,19 +93,7 @@ const Footer = ({ isDark }) => {
             mediaRecorderRef.current.onstop = async () => {
                 const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
 
-                // Sanitized matching to ignore case, punctuation, and extra spaces
-                const cleanSpoken = spokenTextRef.current.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-                const cleanSecret = ADMIN_SECRET_SENTENCE.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-
-                if (cleanSpoken !== cleanSecret) {
-                    const whatWasSpoken = spokenTextRef.current ? `"${spokenTextRef.current}"` : "nothing";
-                    toast.error(`Sentence did not match. You said: ${whatWasSpoken}`);
-                    setVoiceError(`Sentence did not match. You said: ${whatWasSpoken}`);
-                    setIsRecording(false); // Reset to allow another attempt
-                    return;
-                }
-
-                // Sentence matched, now send to backend for verification
+                // Send to backend for verification
                 try {
                     const response = await voiceLogin(audioBlob).unwrap();
                     if (response.success) {
@@ -119,6 +107,7 @@ const Footer = ({ isDark }) => {
                     const errorMessage = err.data?.message || err.message || "Voice login failed.";
                     setVoiceError(errorMessage);
                     toast.error(`❌ ${errorMessage}`);
+                    setIsRecording(false); // Reset to allow another attempt
                 }
             };
 
@@ -322,7 +311,13 @@ const Footer = ({ isDark }) => {
                                 <Mic size={20} />
                                 {isRecording ? "Stop Recording" : isProcessingVoice ? "Verifying..." : "Login with Voice"}
                             </button>
-                            {isRecording && <p className="text-sm text-green-400 mt-2 animate-pulse">Listening...</p>}
+                            {isRecording ? (
+                                <p className="text-sm text-green-400 mt-2 animate-pulse">Say: "{ADMIN_SECRET_SENTENCE}"</p>
+                            ) : (
+                                <p className="text-xs text-gray-400 mt-2">
+                                    Voice Command: <span className="font-semibold text-green-400">"{ADMIN_SECRET_SENTENCE}"</span>
+                                </p>
+                            )}
                             <p className="text-sm text-gray-400 mt-2 h-5">{spokenText}</p>
                             {voiceError && <p className="text-sm text-red-400 mt-1">{voiceError}</p>}
                         </div>
