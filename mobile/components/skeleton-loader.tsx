@@ -19,35 +19,34 @@ interface SkeletonLoaderProps {
 export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   width = '100%',
   height = 20,
-  borderRadius = 8,
+  borderRadius = 10,
   style,
 }) => {
   const theme = useAppTheme();
-  const opacity = useSharedValue(0.3);
+  const opacity = useSharedValue(0.35);
 
   useEffect(() => {
     opacity.value = withRepeat(
       withSequence(
-        withTiming(0.7, { duration: 850 }),
-        withTiming(0.3, { duration: 850 })
+        withTiming(0.78, { duration: 850 }),
+        withTiming(0.35, { duration: 850 })
       ),
-      -1, // Infinite repeat
-      true // Reverse direction
+      -1,
+      true
     );
-  }, []);
+  }, [opacity]);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: opacity.value,
-    };
-  });
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
 
   return (
     <Animated.View
       style={[
-        styles.skeleton,
         {
-          backgroundColor: theme.dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(139, 92, 246, 0.06)',
+          backgroundColor: theme.dark
+            ? 'rgba(255, 255, 255, 0.08)'
+            : 'rgba(43, 43, 43, 0.08)',
           width: width as any,
           height,
           borderRadius,
@@ -63,9 +62,9 @@ export const CardSkeleton: React.FC = () => {
   const theme = useAppTheme();
   return (
     <View style={[styles.card, { borderColor: theme.cardBorder, backgroundColor: theme.card }]}>
-      <SkeletonLoader height={140} borderRadius={16} style={{ marginBottom: 12 }} />
-      <SkeletonLoader width="60%" height={20} borderRadius={6} style={{ marginBottom: 8 }} />
-      <SkeletonLoader width="40%" height={16} borderRadius={6} />
+      <SkeletonLoader height={150} borderRadius={16} style={{ marginBottom: 14 }} />
+      <SkeletonLoader width="60%" height={20} borderRadius={8} style={{ marginBottom: 10 }} />
+      <SkeletonLoader width="40%" height={14} borderRadius={6} />
     </View>
   );
 };
@@ -75,11 +74,17 @@ export const ListSkeleton: React.FC = () => {
   return (
     <View style={styles.list}>
       {[1, 2, 3, 4].map((i) => (
-        <View key={i} style={[styles.listItem, { borderBottomColor: theme.divider }]}>
-          <SkeletonLoader width={50} height={50} borderRadius={12} style={{ marginRight: 16 }} />
+        <View
+          key={i}
+          style={[
+            styles.listCard,
+            { borderColor: theme.cardBorder, backgroundColor: theme.card },
+          ]}
+        >
+          <SkeletonLoader width={48} height={48} borderRadius={14} style={{ marginRight: 14 }} />
           <View style={{ flex: 1 }}>
-            <SkeletonLoader width="70%" height={18} borderRadius={6} style={{ marginBottom: 8 }} />
-            <SkeletonLoader width="40%" height={14} borderRadius={4} />
+            <SkeletonLoader width="68%" height={16} borderRadius={6} style={{ marginBottom: 8 }} />
+            <SkeletonLoader width="42%" height={12} borderRadius={5} />
           </View>
         </View>
       ))}
@@ -88,22 +93,21 @@ export const ListSkeleton: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  skeleton: {
-    // Overridden dynamically
-  },
   card: {
     padding: 16,
-    borderRadius: 24,
-    borderWidth: 1.5,
+    borderRadius: 22,
+    borderWidth: 1,
     marginBottom: 16,
   },
   list: {
     width: '100%',
+    gap: 12,
   },
-  listItem: {
+  listCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1.5,
+    padding: 16,
+    borderRadius: 22,
+    borderWidth: 1,
   },
 });

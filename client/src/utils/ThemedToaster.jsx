@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-unused-vars
 import React from 'react';
 import { Toaster } from 'sonner';
 import { useSelector } from 'react-redux';
@@ -134,6 +135,27 @@ const ThemedToaster = () => {
                         },
                         className: 'aura-toast',
                         duration: 4000,
+                    },
+                };
+
+            case 'Layout8':
+                // Editorial Studio - #fafafa panel, #2b2b2b ink, #fc4778 accent
+                return {
+                    position: 'top-right',
+                    toastOptions: {
+                        style: {
+                            background: '#fafafa',
+                            color: '#2b2b2b',
+                            border: '1px solid rgba(43, 43, 43, 0.14)',
+                            borderRadius: '16px',
+                            padding: '14px 18px',
+                            fontSize: '13px',
+                            fontWeight: '500',
+                            fontFamily: "'Instrument Sans', 'Inter', system-ui, sans-serif",
+                            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.1)',
+                        },
+                        className: 'editorial-toast',
+                        duration: 3800,
                     },
                 };
 

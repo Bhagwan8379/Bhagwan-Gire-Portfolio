@@ -1,26 +1,36 @@
 import React, { useEffect, useState, createContext } from 'react';
 import { Link, Outlet } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Moon, Sun, Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useAdminLogoutMutation } from '../../redux/api/authApi';
 import { toast } from 'sonner';
+import './adminTheme.css';
 
 export const ThemeContext = createContext();
 
 const Layout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [isDark, setIsDark] = useState(true);
+    const { layout } = useSelector((state) => state.auth);
+    const activeLayout = layout || 'Layout1';
+    const [isDark, setIsDark] = useState(activeLayout !== 'Layout8');
+
+    useEffect(() => {
+        if (activeLayout === 'Layout8') {
+            setIsDark(false);
+        }
+    }, [activeLayout]);
 
     const toggleSidebar = () => setIsSidebarOpen(prev => !prev);
     const toggleTheme = () => setIsDark(prev => !prev);
 
     return (
-        <div className={clsx('flex min-h-screen transition-colors duration-500 font-sans', {
-            'bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white': isDark,
-            'bg-gradient-to-br from-yellow-50 via-white to-rose-100 text-gray-900': !isDark,
+        <div className={clsx(`flex min-h-screen transition-colors duration-500 font-sans admin-theme-${activeLayout}`, {
+            'bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white': activeLayout === 'Layout1' && isDark,
+            'bg-gradient-to-br from-yellow-50 via-white to-rose-100 text-gray-900': activeLayout === 'Layout1' && !isDark,
         })}>
             {/* Sidebar */}
-            <div className={clsx('fixed top-0 left-0 h-full z-30 transition-all duration-300 ease-in-out overflow-hidden shadow-2xl', {
+            <div className={clsx('admin-sidebar fixed top-0 left-0 h-full z-30 transition-all duration-300 ease-in-out overflow-hidden shadow-2xl border-r', {
                 'w-64': isSidebarOpen,
                 'w-0': !isSidebarOpen,
             })}>

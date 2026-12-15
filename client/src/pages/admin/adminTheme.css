@@ -1,0 +1,88 @@
+/* ==========================================================================
+   Theme-aware styling for /admin workspace (Layout1, Layout6, Layout7, Layout8)
+   Preserves all existing component structure & Formik/RTK Query logic.
+   ========================================================================== */
+
+/* Layout8 — Editorial Studio (#f1f1f1 canvas, #fafafa cards, #2b2b2b ink, #fc4778 accent) */
+.admin-theme-Layout8 {
+  background-color: #f1f1f1 !important;
+  background-image: radial-gradient(rgba(43, 43, 43, 0.12) 1px, transparent 1px) !important;
+  background-size: 22px 22px !important;
+  color: #2b2b2b !important;
+  font-family: 'Instrument Sans', 'Inter', sans-serif !important;
+}
+
+.admin-theme-Layout8 .admin-sidebar,
+.admin-theme-Layout8 .admin-navbar {
+  background: rgba(250, 250, 250, 0.92) !important;
+  backdrop-filter: blur(16px);
+  color: #141414 !important;
+  border-color: rgba(43, 43, 43, 0.12) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+}
+
+.admin-theme-Layout8 input,
+.admin-theme-Layout8 textarea,
+.admin-theme-Layout8 select {
+  background: #ffffff !important;
+  color: #141414 !important;
+  border: 1px solid rgba(43, 43, 43, 0.16) !important;
+  border-radius: 12px !important;
+}
+
+.admin-theme-Layout8 input:focus,
+.admin-theme-Layout8 textarea:focus,
+.admin-theme-Layout8 select:focus {
+  border-color: #fc4778 !important;
+  outline: none !important;
+}
+
+.admin-theme-Layout8 table {
+  background: #fafafa !important;
+  color: #2b2b2b !important;
+  border: 1px solid rgba(43, 43, 43, 0.12) !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+/* Layout6 — Obsidian Codex (#090909 sanctuary, #c9a84c gold) */
+.admin-theme-Layout6 {
+  background: #090909 !important;
+  color: #e5e5e5 !important;
+}
+
+.admin-theme-Layout6 .admin-sidebar,
+.admin-theme-Layout6 .admin-navbar {
+  background: #0f0f0f !important;
+  color: #c9a84c !important;
+  border-color: rgba(201, 168, 76, 0.25) !important;
+}
+
+.admin-theme-Layout6 input,
+.admin-theme-Layout6 textarea,
+.admin-theme-Layout6 select {
+  background: #121212 !important;
+  color: #f5f5f5 !important;
+  border: 1px solid rgba(201, 168, 76, 0.3) !important;
+}
+
+/* Layout7 — Aura Glassmorphism (#050512 deep navy, frosted glass) */
+.admin-theme-Layout7 {
+  background: radial-gradient(circle at 20% 20%, #121232 0%, #050512 75%) !important;
+  color: #ffffff !important;
+}
+
+.admin-theme-Layout7 .admin-sidebar,
+.admin-theme-Layout7 .admin-navbar {
+  background: rgba(10, 10, 24, 0.72) !important;
+  backdrop-filter: blur(18px);
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.admin-theme-Layout7 input,
+.admin-theme-Layout7 textarea,
+.admin-theme-Layout7 select {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}

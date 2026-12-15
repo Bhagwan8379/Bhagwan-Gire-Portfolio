@@ -1,24 +1,34 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, ScrollView, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  Text,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import { useDispatch } from 'react-redux';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useAdminLoginMutation } from '../redux/api/authApi';
-import { setAdmin } from '../redux/slices/authSlice';
 import { FormInput } from '../components/form-input';
 import { HapticButton } from '../components/haptic-button';
 import { GlassCard } from '../components/glass-card';
+import { StudioBackground } from '../components/studio-background';
+import { StudioCrest } from '../components/studio-crest';
 import { StatusBar } from 'expo-status-bar';
 import { useAppTheme } from '../theme/useTheme';
 
-const { width } = Dimensions.get('window');
-
 export default function Login() {
   const router = useRouter();
-  const dispatch = useDispatch();
   const theme = useAppTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ username?: string; password?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{
+    username?: string;
+    password?: string;
+    form?: string;
+  }>({});
 
   const [loginAdmin, { isLoading }] = useAdminLoginMutation();
 
@@ -35,14 +45,14 @@ export default function Login() {
     setErrors({});
 
     try {
-      // The endpoint accepts { username, password }
-      const response = await loginAdmin({ username, password }).unwrap();
-      
-      // Save to Redux and Secure Store (the baseQuery automatic Cookie parser handles saving the token!)
+      await loginAdmin({ username, password }).unwrap();
       router.replace('/splash');
     } catch (err: any) {
       console.error('Login error details:', err);
-      const errMsg = err?.data?.message || err?.data?.error || 'Authentication failed. Please check your credentials.';
+      const errMsg =
+        err?.data?.message ||
+        err?.data?.error ||
+        'Authentication failed. Please check your credentials.';
       setErrors({ form: errMsg });
     }
   };
@@ -53,27 +63,60 @@ export default function Login() {
       style={[styles.container, { backgroundColor: theme.background }]}
     >
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        {/* Background ambient lighting */}
-        <View style={[styles.ambientLight, { backgroundColor: theme.primaryGlow }]} />
+      <StudioBackground />
 
-        <View style={styles.header}>
-          <View style={[styles.logoBadge, { borderColor: theme.primary, backgroundColor: theme.dark ? '#111115' : '#FFFFFF' }]}>
-            <Text style={[styles.logoText, { color: theme.text }]}>BG</Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View
+          entering={FadeInDown.duration(500).springify().damping(18)}
+          style={styles.header}
+        >
+          <StudioCrest size={72} />
+
+          <View
+            style={[
+              styles.editionPill,
+              { backgroundColor: theme.card, borderColor: theme.cardBorder },
+            ]}
+          >
+            <View style={[styles.dot, { backgroundColor: theme.primary }]} />
+            <Text style={[styles.editionText, { color: theme.textSecondary }]}>
+              PORTFOLIO STUDIO · ADMIN
+            </Text>
           </View>
-          <Text style={[styles.title, { color: theme.text }]}>Welcome back</Text>
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>Enter credentials to access the portfolio admin</Text>
-        </View>
 
-        <GlassCard style={styles.formCard} intensity={25}>
-          {errors.form && (
-            <View style={[styles.errorBanner, { borderColor: theme.danger, backgroundColor: theme.dark ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.05)' }]}>
-              <Text style={[styles.errorBannerText, { color: theme.danger }]}>{errors.form}</Text>
-            </View>
-          )}
+          <Text style={[styles.title, { color: theme.text }]}>Welcome back.</Text>
+          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
+            Sign in with credentials or voiceprint to manage projects, timeline, and inbox.
+          </Text>
+        </Animated.View>
+
+        <GlassCard enteringDelay={120} style={styles.formCard} intensity={26}>
+          {errors.form ? (
+            <Animated.View
+              entering={FadeInDown.duration(220)}
+              style={[
+                styles.errorBanner,
+                {
+                  borderColor: theme.danger,
+                  backgroundColor: theme.dark
+                    ? 'rgba(239, 68, 68, 0.12)'
+                    : 'rgba(220, 38, 38, 0.06)',
+                },
+              ]}
+            >
+              <Text style={[styles.errorBannerText, { color: theme.danger }]}>
+                {errors.form}
+              </Text>
+            </Animated.View>
+          ) : null}
 
           <FormInput
             label="Email or Mobile"
+            icon="mail"
             value={username}
             onChangeText={setUsername}
             touched={!!errors.username}
@@ -81,11 +124,11 @@ export default function Login() {
             autoCapitalize="none"
             keyboardType="email-address"
             autoCorrect={false}
-            hideLabelOnValue={true}
           />
 
           <FormInput
             label="Password"
+            icon="lock"
             value={password}
             onChangeText={setPassword}
             touched={!!errors.password}
@@ -93,11 +136,19 @@ export default function Login() {
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
-            hideLabelOnValue={true}
           />
+
+          <View style={styles.forgotRow}>
+            <Pressable onPress={() => router.push('/forgot-password')}>
+              <Text style={[styles.forgotText, { color: theme.primary }]}>
+                Forgot / Change Password?
+              </Text>
+            </Pressable>
+          </View>
 
           <HapticButton
             title="Authenticate"
+            icon="arrow-right"
             onPress={handleLogin}
             loading={isLoading}
             style={styles.submitBtn}
@@ -111,13 +162,19 @@ export default function Login() {
 
           <HapticButton
             title="Voice Recognition Login"
+            icon="mic"
             variant="secondary"
             onPress={() => router.push('/voice-login')}
             style={styles.voiceBtn}
           />
         </GlassCard>
 
-        <Text style={[styles.footerText, { color: theme.textMuted }]}>Secure 256-bit Biometric Authentication</Text>
+        <Animated.Text
+          entering={FadeInUp.delay(240)}
+          style={[styles.footerText, { color: theme.textMuted }]}
+        >
+          Secure Biometric &amp; Token Authentication
+        </Animated.Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -130,106 +187,100 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
-    paddingTop: 60,
-  },
-  ambientLight: {
-    position: 'absolute',
-    width: width * 1.2,
-    height: width * 1.2,
-    borderRadius: (width * 1.2) / 2,
-    backgroundColor: 'rgba(196, 155, 11, 0.025)',
-    top: -100,
-    right: -100,
+    padding: 22,
+    paddingTop: 56,
+    paddingBottom: 36,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 26,
   },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#111115',
-    borderWidth: 1,
-    borderColor: '#C49B0B',
-    justifyContent: 'center',
+  editionPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: '#C49B0B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
+    gap: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 18,
+    marginBottom: 14,
   },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: 1,
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  editionText: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.5,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 26,
+    fontSize: 34,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: -0.8,
     marginBottom: 8,
   },
   subtitle: {
-    color: 'rgba(255, 255, 255, 0.4)',
     fontSize: 14,
     fontWeight: '400',
     textAlign: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 14,
     lineHeight: 20,
   },
   formCard: {
     width: '100%',
-    padding: 20,
   },
   errorBanner: {
-    backgroundColor: 'rgba(229, 57, 53, 0.1)',
     borderWidth: 1,
-    borderColor: '#E53935',
-    borderRadius: 6,
+    borderRadius: 14,
     padding: 12,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   errorBannerText: {
-    color: '#FF8A80',
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 18,
   },
   submitBtn: {
-    marginTop: 8,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  forgotRow: {
+    alignItems: 'flex-end',
+    marginTop: -6,
     marginBottom: 16,
+    paddingHorizontal: 4,
+  },
+  forgotText: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   dividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 12,
+    marginVertical: 10,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   dividerText: {
-    color: 'rgba(255, 255, 255, 0.25)',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    marginHorizontal: 16,
+    letterSpacing: 1.4,
+    marginHorizontal: 14,
   },
   voiceBtn: {
-    marginTop: 16,
+    marginTop: 10,
   },
   footerText: {
-    color: 'rgba(255, 255, 255, 0.25)',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '500',
     textAlign: 'center',
-    marginTop: 32,
-    letterSpacing: 0.5,
+    marginTop: 26,
+    letterSpacing: 0.4,
   },
 });

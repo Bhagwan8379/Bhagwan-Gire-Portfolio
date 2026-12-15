@@ -25,6 +25,14 @@ import ProjectsTheme7 from '../Theme7/Projects';
 import ContactTheme7 from '../Theme7/Contact';
 import FooterTheme7 from '../Theme7/Footer';
 
+// Theme 8 Components (Layout8 - Editorial Studio Theme)
+import NavbarTheme8 from '../Theme8/Navbar';
+import HeroTheme8 from '../Theme8/Hero';
+import AboutTheme8 from '../Theme8/About';
+import ProjectsTheme8 from '../Theme8/Projects';
+import ContactTheme8 from '../Theme8/Contact';
+import FooterTheme8 from '../Theme8/Footer';
+
 export const themeRegistry = {
     "Layout1": {
         Navbar: NavbarDefault,
@@ -50,6 +58,14 @@ export const themeRegistry = {
         Projects: ProjectsTheme7,
         Contact: ContactTheme7,
         Footer: FooterTheme7,
+    },
+    "Layout8": {
+        Navbar: NavbarTheme8,
+        Hero: HeroTheme8,
+        About: AboutTheme8,
+        Projects: ProjectsTheme8,
+        Contact: ContactTheme8,
+        Footer: FooterTheme8,
     },
     "default": { // Fallback
         Navbar: NavbarDefault,

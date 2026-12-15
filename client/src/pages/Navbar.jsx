@@ -81,6 +81,12 @@ const Navbar = ({ isDark, setIsDark, LayoutChanage }) => {
                                     >
                                         Aura Glassmorphism
                                     </button>
+                                    <button
+                                        onClick={() => { LayoutChanage("Layout8"); setIsDropdownOpen(false); }}
+                                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 font-sans"
+                                    >
+                                        Editorial Studio ✦
+                                    </button>
                                 </div>
                             )}
                         </div>
@@ -142,6 +148,12 @@ const Navbar = ({ isDark, setIsDark, LayoutChanage }) => {
                                     className="block w-full text-center px-4 py-2 text-sm hover:bg-gray-100/10 rounded"
                                 >
                                     Aura Glassmorphism
+                                </button>
+                                <button
+                                    onClick={() => { LayoutChanage("Layout8"); setIsMenuOpen(false); }}
+                                    className="block w-full text-center px-4 py-2 text-sm hover:bg-gray-100/10 rounded"
+                                >
+                                    Editorial Studio ✦
                                 </button>
                             </div>
                         </div>

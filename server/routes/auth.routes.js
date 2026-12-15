@@ -12,6 +12,9 @@ router
     .post("/login-admin", AuthController.LoginAdmin)
     .post("/voice-login-admin", upload.single('audio'), AuthController.VoiceLoginAdmin)
     .post("/logout-admin", AuthController.logoutAdmin)
+    .post("/forgot-password", AuthController.ForgotPassword)
+    .post("/reset-password", AuthController.ResetPassword)
+    .post("/change-password", adminProtected, AuthController.ChangePassword)
     .get("/get-biometrics", adminProtected, AuthController.GetBiometrics)
     .post("/update-biometrics", adminProtected, upload.single('audio'), AuthController.UpdateBiometrics)
     .get("/voice-secret-sentence", AuthController.GetVoiceSecretSentence);

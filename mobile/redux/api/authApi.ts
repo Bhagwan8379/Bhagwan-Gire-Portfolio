@@ -101,6 +101,36 @@ export const authApi = createApi({
       query: () => '/api/auth/voice-secret-sentence',
       providesTags: ['auth'],
     }),
+
+    forgotPassword: builder.mutation<{ success: boolean; message: string }, { email: string }>({
+      query: (body) => ({
+        url: '/api/auth/forgot-password',
+        method: 'POST',
+        body,
+      }),
+    }),
+
+    resetPassword: builder.mutation<
+      { success: boolean; message: string },
+      { email: string; otp: string; newPassword: string }
+    >({
+      query: (body) => ({
+        url: '/api/auth/reset-password',
+        method: 'POST',
+        body,
+      }),
+    }),
+
+    changePassword: builder.mutation<
+      { success: boolean; message: string },
+      { currentPassword: string; newPassword: string }
+    >({
+      query: (body) => ({
+        url: '/api/auth/change-password',
+        method: 'POST',
+        body,
+      }),
+    }),
   }),
 });
 
@@ -111,4 +141,7 @@ export const {
   useGetBiometricsQuery,
   useUpdateBiometricsMutation,
   useGetVoiceSecretSentenceQuery,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useChangePasswordMutation,
 } = authApi;

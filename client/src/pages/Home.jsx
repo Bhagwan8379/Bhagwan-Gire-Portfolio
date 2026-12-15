@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-unused-vars
 import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import { changeLayout } from '../redux/slice/authSlice';
@@ -21,9 +22,13 @@ const Home = () => {
         dispatch(changeLayout(arg))
     }
 
-    // Lenis Smooth Scroll Initialization for Layout6 and Layout7
+    // Lenis Smooth Scroll Initialization for Layout6, Layout7, and Layout8
     useEffect(() => {
-        if (layout === 'Layout6' || layout === 'Layout7') {
+        const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+        if ((layout === 'Layout6' || layout === 'Layout7' || layout === 'Layout8') && !prefersReducedMotion) {
             const lenis = new Lenis({
                 duration: 1.2,
                 easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -50,13 +55,14 @@ const Home = () => {
 
     useEffect(() => {
         // Remove all theme-specific classes first
-        document.body.classList.remove('theme-obsidian', 'theme-aura');
+        document.body.classList.remove('theme-obsidian', 'theme-aura', 'theme-living-universe');
 
         // Set base class and add layout-specific class
         document.body.className = isDark ? 'dark' : 'light';
 
         if (layout === 'Layout6') document.body.classList.add('theme-obsidian');
         if (layout === 'Layout7') document.body.classList.add('theme-aura');
+        if (layout === 'Layout8') document.body.classList.add('theme-living-universe');
     }, [isDark, layout]);
 
     useEffect(() => {
@@ -64,8 +70,13 @@ const Home = () => {
         ScrollTrigger.refresh();
     }, [layout]);
 
+    const wrapperClass =
+        layout === 'Layout8'
+            ? 'min-h-screen bg-[#f1f1f1] text-[#2b2b2b]'
+            : `min-h-screen transition-colors duration-300 ${isDark ? 'bg-black text-white' : 'bg-white text-gray-900'}`;
+
     return (
-        <div className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-black text-white' : 'bg-white text-gray-900'}`}>
+        <div className={wrapperClass}>
             <Navbar themelayout={layout} layout={layout} LayoutChanage={LayoutChanage} isDark={isDark} setIsDark={setIsDark} />
             <Hero isDark={isDark} />
             <About isDark={isDark} />

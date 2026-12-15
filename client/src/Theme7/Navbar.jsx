@@ -6,6 +6,7 @@ const THEMES = [
     { key: 'Layout1', label: 'Professional' },
     { key: 'Layout6', label: 'Obsidian Codex' },
     { key: 'Layout7', label: 'Aura Glassmorphism' },
+    { key: 'Layout8', label: 'Editorial Studio ✦' },
 ];
 
 const NavbarTheme7 = ({ LayoutChanage, layout }) => {

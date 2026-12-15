@@ -4,23 +4,18 @@ import { store, RootState } from '../redux/store';
 import { setAdmin, setInitialized, setDarkMode } from '../redux/slices/authSlice';
 import * as SecureStore from '../utils/storage';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Provider as PaperProvider, MD3DarkTheme, MD3LightTheme } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '../components/toast-config';
+import { StudioCrest } from '../components/studio-crest';
+import { StudioBackground } from '../components/studio-background';
+import { useAppTheme } from '../theme/useTheme';
 
-// Suppress the non-fatal "Unable to activate keep awake" error thrown by Expo's
-// internal dev client (expo-keep-awake). This is a known Expo issue that surfaces
-// on certain devices/emulators and does NOT affect app functionality.
-if (typeof global !== 'undefined') {
-  const originalHandler = (global as any).ErrorUtils?.getGlobalHandler?.();
-  (global as any).__expoKeepAwakeErrorSuppressed = true;
-}
-
-// Handle unhandled promise rejections from expo-keep-awake in dev mode
+// Suppress the non-fatal "Unable to activate keep awake" dev-client notice
 const suppressedErrors = ['Unable to activate keep awake'];
 const originalConsoleError = console.error;
 console.error = (...args: any[]) => {
@@ -33,6 +28,7 @@ function Initializer() {
   const dispatch = useDispatch();
   const router = useRouter();
   const segments = useSegments();
+  const theme = useAppTheme();
   const { admin, isInitialized } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
@@ -41,7 +37,7 @@ function Initializer() {
         const adminUserStr = await SecureStore.getItemAsync('AdminUser');
         const token = await SecureStore.getItemAsync('AdminToken');
         const darkModeStr = await SecureStore.getItemAsync('DarkMode');
-        
+
         if (adminUserStr && token) {
           dispatch(setAdmin(JSON.parse(adminUserStr)));
         }
@@ -56,37 +52,51 @@ function Initializer() {
     };
 
     initializeAuth();
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     if (!isInitialized) return;
 
-    const inAuthGroup = segments[0] === 'login' || segments[0] === 'voice-login' || segments[0] === 'splash';
+    const firstSegment = segments[0];
+    const inAuthGroup =
+      firstSegment === 'login' ||
+      firstSegment === 'voice-login' ||
+      firstSegment === 'forgot-password' ||
+      firstSegment === 'splash';
     const hasActiveSession = !!admin;
 
     if (!hasActiveSession && !inAuthGroup) {
-      // Redirect to login if not authenticated
       router.replace('/login');
-    } else if (hasActiveSession && (segments[0] === 'login' || segments[0] === 'voice-login')) {
-      // Redirect authenticated user away from login to dashboard
+    } else if (
+      hasActiveSession &&
+      (!firstSegment ||
+        firstSegment === 'login' ||
+        firstSegment === 'voice-login' ||
+        firstSegment === 'forgot-password')
+    ) {
       router.replace('/(tabs)');
     }
-  }, [admin, isInitialized, segments]);
+  }, [admin, isInitialized, segments, router]);
 
   if (!isInitialized) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#8B5CF6" />
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <StudioBackground />
+        <StudioCrest size={76} />
+        <ActivityIndicator size="small" color={theme.primary} style={{ marginTop: 22 }} />
       </View>
     );
   }
 
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'fade_from_bottom' }}>
+      <Stack.Screen name="index" />
       <Stack.Screen name="login" />
       <Stack.Screen name="voice-login" />
+      <Stack.Screen name="forgot-password" />
       <Stack.Screen name="splash" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
@@ -94,10 +104,11 @@ function Initializer() {
 function RootLayoutContent() {
   const isDarkMode = useSelector((state: RootState) => state.auth.isDarkMode !== false);
   const paperTheme = isDarkMode ? MD3DarkTheme : MD3LightTheme;
+  const navTheme = isDarkMode ? DarkTheme : DefaultTheme;
 
   return (
     <PaperProvider theme={paperTheme}>
-      <ThemeProvider value={DarkTheme}>
+      <ThemeProvider value={navTheme}>
         <Initializer />
         <StatusBar style={isDarkMode ? 'light' : 'dark'} />
         <Toast config={toastConfig} />
@@ -117,7 +128,6 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#0A0A0C',
     justifyContent: 'center',
     alignItems: 'center',
   },

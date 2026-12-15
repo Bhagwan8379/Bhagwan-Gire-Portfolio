@@ -1,0 +1,346 @@
+/* ==========================================================================
+   Theme 8 — Studio Editorial Portfolio (Inspired by Thinking Gods)
+   Palette: #f1f1f1 canvas, #fafafa elevated panels, #2b2b2b ink,
+            #fc4778 / #e5484d signature studio accents, #141518 contrast stage
+   Typography: Outfit (Display), Instrument Sans (UI/Body), Space Mono (Meta)
+   ========================================================================== */
+
+:root {
+  --tg-bg: #f1f1f1;
+  --tg-panel: #fafafa;
+  --tg-card: #ffffff;
+  --tg-dark: #141518;
+  --tg-dark-elevated: #1c1e24;
+  --tg-ink: #2b2b2b;
+  --tg-ink-strong: #141414;
+  --tg-ink-60: rgba(43, 43, 43, 0.72);
+  --tg-ink-40: rgba(43, 43, 43, 0.52);
+  --tg-hair: rgba(43, 43, 43, 0.13);
+  --tg-hair-strong: rgba(43, 43, 43, 0.24);
+  --tg-accent: #fc4778;
+  --tg-accent-deep: #e5484d;
+  --tg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tg-font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --tg-font-sans: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --tg-font-mono: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --tg-font-serif: 'Instrument Serif', Georgia, serif;
+}
+
+body.theme-living-universe {
+  background-color: var(--tg-bg);
+  color: var(--tg-ink);
+  font-family: var(--tg-font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.theme-living-universe ::selection {
+  background-color: rgba(252, 71, 120, 0.18);
+  color: var(--tg-ink-strong);
+}
+
+/* Custom studio scrollbar */
+body.theme-living-universe::-webkit-scrollbar {
+  width: 8px;
+}
+
+body.theme-living-universe::-webkit-scrollbar-track {
+  background: var(--tg-bg);
+}
+
+body.theme-living-universe::-webkit-scrollbar-thumb {
+  background: rgba(43, 43, 43, 0.22);
+  border-radius: 999px;
+  border: 2px solid var(--tg-bg);
+}
+
+body.theme-living-universe::-webkit-scrollbar-thumb:hover {
+  background: var(--tg-accent);
+}
+
+.tg-root {
+  background-color: var(--tg-bg);
+  color: var(--tg-ink);
+  font-family: var(--tg-font-sans);
+}
+
+.tg-display {
+  font-family: var(--tg-font-display);
+  letter-spacing: -0.032em;
+  line-height: 1.01;
+}
+
+.tg-mono {
+  font-family: var(--tg-font-mono);
+}
+
+.tg-serif-italic {
+  font-family: var(--tg-font-serif);
+  font-style: italic;
+}
+
+/* Subtle architectural dot matrix surface */
+.tg-dot-surface {
+  background-image: radial-gradient(rgba(43, 43, 43, 0.13) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.tg-dot-surface-dark {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Elevated studio surface card */
+.tg-card {
+  background-color: var(--tg-panel);
+  border: 1px solid var(--tg-hair);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.035);
+  transition: transform 0.45s var(--tg-ease),
+    box-shadow 0.45s var(--tg-ease),
+    border-color 0.35s var(--tg-ease),
+    background-color 0.35s var(--tg-ease);
+}
+
+.tg-card:hover {
+  border-color: rgba(43, 43, 43, 0.24);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.065);
+}
+
+/* Primary Solid Pill Button */
+.tg-btn-solid {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1.75rem;
+  border-radius: 999px;
+  background-color: var(--tg-ink);
+  color: var(--tg-bg);
+  border: 1px solid var(--tg-ink);
+  font-family: var(--tg-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: transform 0.35s var(--tg-ease),
+    background-color 0.3s var(--tg-ease),
+    border-color 0.3s var(--tg-ease),
+    box-shadow 0.35s var(--tg-ease);
+  cursor: pointer;
+}
+
+.tg-btn-solid:hover {
+  background-color: var(--tg-accent);
+  border-color: var(--tg-accent);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(252, 71, 120, 0.28);
+}
+
+.tg-btn-solid:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Outlined Studio Pill Button */
+.tg-btn-outline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1.65rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  color: var(--tg-ink);
+  border: 1px solid var(--tg-hair-strong);
+  font-family: var(--tg-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: transform 0.35s var(--tg-ease),
+    background-color 0.3s var(--tg-ease),
+    color 0.3s var(--tg-ease),
+    border-color 0.3s var(--tg-ease),
+    box-shadow 0.35s var(--tg-ease);
+  cursor: pointer;
+}
+
+.tg-btn-outline:hover {
+  background-color: var(--tg-ink);
+  color: #ffffff;
+  border-color: var(--tg-ink);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.09);
+}
+
+.tg-btn-outline:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Glow Ring Button (inspired by Thinking Gods component) */
+@property --tg-ring-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes tg-spin-ring {
+  to {
+    --tg-ring-angle: 360deg;
+  }
+}
+
+.tg-glow-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.45rem 1.55rem 0.45rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--tg-ink);
+  color: #ffffff;
+  border: 1px solid rgba(43, 43, 43, 0.9);
+  font-family: var(--tg-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 26px rgba(20, 20, 20, 0.16);
+  transition: transform 0.38s var(--tg-ease),
+    box-shadow 0.38s var(--tg-ease),
+    background-color 0.3s var(--tg-ease);
+  cursor: pointer;
+}
+
+.tg-glow-btn:hover {
+  transform: translateY(-2px);
+  background-color: #191a1f;
+  box-shadow: 0 16px 36px rgba(252, 71, 120, 0.24), 0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.tg-glow-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.tg-glow-disc {
+  position: relative;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #23242a;
+  color: #ffffff;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tg-glow-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--tg-ring-angle),
+    #fc4778,
+    #ff8f5c,
+    #facc15,
+    #38bdf8,
+    #a855f7,
+    #fc4778
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: tg-spin-ring 3.4s linear infinite;
+  transition: filter 0.35s var(--tg-ease), transform 0.35s var(--tg-ease);
+}
+
+.tg-glow-btn:hover .tg-glow-ring {
+  animation-duration: 1.5s;
+  filter: brightness(1.2) saturate(1.2);
+}
+
+.tg-glow-btn .tg-arrow,
+.tg-btn-solid .tg-arrow,
+.tg-btn-outline .tg-arrow {
+  transition: transform 0.35s var(--tg-ease);
+}
+
+.tg-glow-btn:hover .tg-arrow,
+.tg-btn-solid:hover .tg-arrow,
+.tg-btn-outline:hover .tg-arrow {
+  transform: translateX(3px);
+}
+
+/* Marquee animation for stack strip */
+@keyframes tg-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.tg-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: tg-marquee 28s linear infinite;
+}
+
+.tg-marquee-wrap:hover .tg-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Pulse beacon */
+@keyframes tg-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.tg-beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: var(--tg-accent);
+  animation: tg-pulse-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Keyboard focus accessibility */
+.theme-living-universe button:focus-visible,
+.theme-living-universe a:focus-visible,
+.theme-living-universe input:focus-visible,
+.theme-living-universe textarea:focus-visible {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-living-universe,
+  .tg-root *,
+  .tg-glow-ring,
+  .tg-marquee-track,
+  .tg-beacon::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

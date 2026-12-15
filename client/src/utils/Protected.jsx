@@ -1,150 +1,125 @@
-import React, { useEffect } from "react";
+/* eslint-disable react/prop-types */
+// eslint-disable-next-line no-unused-vars
+import React from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 const Protected = ({ compo }) => {
-    const { admin } = useSelector((state) => state.auth);
-    const navigate = useNavigate();
+  const { admin, layout } = useSelector((state) => state.auth);
+  const navigate = useNavigate();
+  const activeLayout = layout || "Layout1";
 
+  if (admin) return <>{compo}</>;
 
-    useEffect(() => {
-        const style = document.createElement("style");
-        style.innerHTML = `
-            @keyframes pulse {
-                0%, 100% { transform: scale(1); opacity: 0.3; }
-                50% { transform: scale(1.1); opacity: 0.5; }
-            }
-
-            @keyframes spin {
-                from { transform: rotate(0deg); }
-                to { transform: rotate(360deg); }
-            }
-        `;
-        document.head.appendChild(style);
-        return () => {
-            document.head.removeChild(style);
-        };
-    }, []);
-
-    if (admin) return <>{compo}</>;
-
-    // Inline styles
-    const styles = {
-        container: {
-            height: "100vh",
-            width: "100%",
-            background: "linear-gradient(to bottom right, #0f0f0f, #1c1c1c, #2a0033)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            position: "relative",
-            overflow: "hidden",
-            fontFamily: "Segoe UI, Tahoma, Geneva, Verdana, sans-serif",
-        },
-        orb1: {
-            position: "absolute",
-            top: "10%",
-            left: "10%",
-            width: "250px",
-            height: "250px",
-            background: "radial-gradient(circle, #D946EF, #8B5CF6)",
-            borderRadius: "50%",
-            filter: "blur(120px)",
-            opacity: 0.3,
-            animation: "spin 20s linear infinite",
-        },
-        orb2: {
-            position: "absolute",
-            bottom: "10%",
-            right: "10%",
-            width: "300px",
-            height: "300px",
-            background: "radial-gradient(circle, #8B5CF6, #A78BFA)",
-            borderRadius: "50%",
-            filter: "blur(150px)",
-            opacity: 0.25,
-            animation: "pulse 6s ease-in-out infinite",
-        },
-        card: {
-            position: "relative",
-            zIndex: 10,
-            padding: "3rem",
-            maxWidth: "480px",
-            width: "90%",
-            background: "rgba(255, 255, 255, 0.06)",
-            backdropFilter: "blur(20px)",
-            borderRadius: "24px",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            boxShadow: "0 25px 60px rgba(255, 0, 255, 0.2)",
-            textAlign: "center",
-        },
-        title: {
-            fontSize: "2.5rem",
-            fontWeight: "bold",
-            background: "linear-gradient(to right, #D946EF, #8B5CF6)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            marginBottom: "1rem",
-        },
-        text: {
-            color: "#E9D5FF",
-            fontSize: "1.1rem",
-            marginBottom: "2rem",
-        },
-        button: {
-            background: "linear-gradient(to right, #D946EF, #8B5CF6)",
-            color: "#fff",
-            padding: "0.8rem 2rem",
-            borderRadius: "9999px",
-            fontSize: "1rem",
-            fontWeight: "bold",
-            border: "none",
-            cursor: "pointer",
-            transition: "transform 0.3s ease, box-shadow 0.3s ease",
-            boxShadow: "0 0 18px rgba(216, 70, 239, 0.4)",
-        }
-    };
-
-    // Button hover animation
-    const handleMouseEnter = (e) => {
-        e.target.style.transform = "scale(1.05)";
-        e.target.style.boxShadow = "0 0 30px rgba(216, 70, 239, 0.7)";
-    };
-
-    const handleMouseLeave = (e) => {
-        e.target.style.transform = "scale(1)";
-        e.target.style.boxShadow = "0 0 18px rgba(216, 70, 239, 0.4)";
-    };
-
-
+  // Theme-matched Access Gate
+  if (activeLayout === "Layout8") {
     return (
-        <> {admin ? (
-            <>{compo}</>
-        ) : (
-            <div style={styles.container}>
-                <div style={styles.orb1}></div>
-                <div style={styles.orb2}></div>
-
-                <div style={styles.card}>
-                    <h1 style={styles.title}>Admin Area Only</h1>
-                    <p style={styles.text}>This section is exclusive to <strong>Admins</strong>. Please log in to proceed.</p>
-                    <button
-                        style={styles.button}
-                        onClick={() => navigate("/")}
-                        onMouseEnter={handleMouseEnter}
-                        onMouseLeave={handleMouseLeave}
-                    >
-                        Login as Admin
-                    </button>
-                </div>
-            </div>
-        )}
-        </>
+      <div
+        className="min-h-screen w-full bg-[#f1f1f1] text-[#2b2b2b] flex items-center justify-center p-6"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(43, 43, 43, 0.13) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+          fontFamily: "'Instrument Sans', 'Inter', sans-serif",
+        }}
+      >
+        <div className="max-w-md w-full rounded-[24px] border border-[rgba(43,43,43,0.14)] bg-[#fafafa] p-9 sm:p-10 space-y-6 shadow-[0_24px_60px_rgba(0,0,0,0.06)]">
+          <div className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#666666]" style={{ fontFamily: "'Space Mono', monospace" }}>
+            <span className="w-2 h-2 rounded-full bg-[#fc4778]" />
+            <span>Restricted Area</span>
+          </div>
+          <h1
+            className="text-4xl font-normal text-[#141414]"
+            style={{ fontFamily: "'Outfit', sans-serif" }}
+          >
+            Admin Sign-In Required
+          </h1>
+          <p className="text-sm text-[#525252] leading-relaxed">
+            Please authenticate from the main portfolio to access the admin
+            dashboard.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="px-6 py-3 rounded-full bg-[#141518] text-white text-xs uppercase tracking-[0.12em] hover:bg-[#fc4778] transition-colors cursor-pointer"
+            style={{ fontFamily: "'Space Mono', monospace" }}
+          >
+            Return to Portfolio
+          </button>
+        </div>
+      </div>
     );
+  }
+
+  if (activeLayout === "Layout6") {
+    return (
+      <div className="min-h-screen w-full bg-[#090909] text-[#e5e5e5] flex items-center justify-center p-6">
+        <div className="max-w-md w-full border border-[#c9a84c]/30 bg-[#111111] p-10 text-center space-y-5">
+          <h1 className="text-3xl font-semibold text-[#c9a84c] tracking-wide">
+            Access Restricted
+          </h1>
+          <p className="text-sm text-neutral-400">
+            Admin credentials are required to enter the Obsidian Codex console.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="px-6 py-2.5 border border-[#c9a84c] text-[#c9a84c] text-xs uppercase tracking-widest hover:bg-[#c9a84c] hover:text-black transition-colors cursor-pointer"
+          >
+            Go Back Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeLayout === "Layout7") {
+    return (
+      <div
+        className="min-h-screen w-full flex items-center justify-center p-6 text-white"
+        style={{
+          background: "radial-gradient(circle at 50% 40%, #121232 0%, #050512 75%)",
+        }}
+      >
+        <div
+          className="max-w-md w-full p-10 rounded-3xl text-center space-y-5 border border-white/15"
+          style={{
+            background: "rgba(255, 255, 255, 0.05)",
+            backdropFilter: "blur(20px)",
+          }}
+        >
+          <h1 className="text-3xl font-bold text-amber-300">Access Denied</h1>
+          <p className="text-sm text-white/70">
+            Please log in as an administrator to continue.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="px-6 py-3 rounded-full bg-amber-500 text-black text-xs font-semibold uppercase tracking-wider hover:bg-amber-400 transition-colors cursor-pointer"
+          >
+            Go Back Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen w-full bg-[#0b0f19] text-white flex items-center justify-center p-6">
+      <div className="max-w-md w-full rounded-2xl border border-white/10 bg-white/5 p-10 text-center space-y-5">
+        <h1 className="text-3xl font-bold text-slate-100">Access Denied</h1>
+        <p className="text-sm text-slate-400">
+          You must be logged in as an admin to access this page.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="px-6 py-3 rounded-full bg-indigo-600 text-white text-xs font-semibold uppercase tracking-wider hover:bg-indigo-500 transition-colors cursor-pointer"
+        >
+          Go Back Home
+        </button>
+      </div>
+    </div>
+  );
 };
 
 export default Protected;
-
-
-
-

@@ -1,7 +1,66 @@
+// eslint-disable-next-line no-unused-vars
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { ArrowLeft } from 'lucide-react';
 
 const NotFound = () => {
+    const reduxLayout = useSelector((state) => state?.auth?.layout);
+    let activeLayout = reduxLayout;
+    if (!activeLayout) {
+        try {
+            const raw = localStorage.getItem('Layout');
+            activeLayout = raw ? JSON.parse(raw) : 'Layout1';
+        } catch {
+            activeLayout = 'Layout1';
+        }
+    }
+
+    if (activeLayout === 'Layout8') {
+        return (
+            <div
+                className="min-h-screen w-full bg-[#f1f1f1] text-[#2b2b2b] flex items-center justify-center p-6"
+                style={{
+                    backgroundImage: 'radial-gradient(rgba(43, 43, 43, 0.13) 1px, transparent 1px)',
+                    backgroundSize: '22px 22px',
+                    fontFamily: "'Instrument Sans', 'Inter', sans-serif",
+                }}
+            >
+                <div className="max-w-lg w-full rounded-[26px] bg-[#fafafa] border border-[rgba(43,43,43,0.13)] p-10 sm:p-12 text-center space-y-6 shadow-[0_24px_60px_rgba(0,0,0,0.06)]">
+                    <span
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[rgba(43,43,43,0.12)] text-[11px] uppercase tracking-[0.16em] text-[#666666]"
+                        style={{ fontFamily: "'Space Mono', monospace" }}
+                    >
+                        <span className="w-2 h-2 rounded-full bg-[#fc4778]" />
+                        Error 404
+                    </span>
+
+                    <h1
+                        className="text-6xl sm:text-7xl font-normal text-[#141414] tracking-tight"
+                        style={{ fontFamily: "'Outfit', sans-serif" }}
+                    >
+                        Page not found.
+                    </h1>
+
+                    <p className="text-sm sm:text-base text-[#525252] leading-relaxed max-w-sm mx-auto">
+                        The route you requested doesn&rsquo;t exist or has been moved. Let&rsquo;s take you back to the studio.
+                    </p>
+
+                    <div className="pt-2">
+                        <Link
+                            to="/"
+                            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#141518] text-white hover:bg-[#fc4778] transition-colors text-xs uppercase tracking-[0.12em] font-bold"
+                            style={{ fontFamily: "'Space Mono', monospace" }}
+                        >
+                            <ArrowLeft size={14} />
+                            <span>Return to Home</span>
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     const styles = {
         page: {
             height: '100vh',

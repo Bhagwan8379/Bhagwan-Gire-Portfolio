@@ -4,55 +4,76 @@ import { RootState } from '../redux/store';
 export interface ThemeTokens {
   dark: boolean;
   background: string;
+  surface: string;
   card: string;
   cardBorder: string;
   text: string;
+  textSecondary: string;
   textMuted: string;
   primary: string;
+  primaryDeep: string;
   primaryGlow: string;
   secondary: string;
   accent: string;
   success: string;
   danger: string;
+  warning: string;
   divider: string;
   shadow: string;
   placeholderText: string;
+  spotlightBg: string;
+  spotlightText: string;
+  spotlightMuted: string;
 }
 
 export const darkTheme: ThemeTokens = {
   dark: true,
-  background: '#090816', // Deep obsidian violet space
-  card: 'rgba(18, 15, 38, 0.65)', // Semi-transparent glassmorphic card
-  cardBorder: 'rgba(139, 92, 246, 0.16)', // Neon violet glow border
-  text: '#FFFFFF',
-  textMuted: 'rgba(255, 255, 255, 0.45)',
-  primary: '#8B5CF6', // Vibrant violet
-  primaryGlow: 'rgba(139, 92, 246, 0.12)',
-  secondary: '#6366F1', // Indigo
-  accent: '#A78BFA', // Light purple
-  success: '#10B981', // Emerald green
-  danger: '#EF4444', // Coral red
+  background: '#0E0F13',
+  surface: '#16181F',
+  card: 'rgba(24, 26, 34, 0.86)',
+  cardBorder: 'rgba(255, 255, 255, 0.09)',
+  text: '#FAFAFA',
+  textSecondary: '#D4D4D8',
+  textMuted: 'rgba(255, 255, 255, 0.56)',
+  primary: '#FC4778',
+  primaryDeep: '#E5484D',
+  primaryGlow: 'rgba(252, 71, 120, 0.14)',
+  secondary: '#A78BFA',
+  accent: '#FF8F6B',
+  success: '#10B981',
+  danger: '#EF4444',
+  warning: '#F59E0B',
   divider: 'rgba(255, 255, 255, 0.08)',
-  shadow: 'rgba(0, 0, 0, 0.4)',
-  placeholderText: 'rgba(255, 255, 255, 0.35)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
+  placeholderText: 'rgba(255, 255, 255, 0.38)',
+  spotlightBg: '#181A22',
+  spotlightText: '#FAFAFA',
+  spotlightMuted: 'rgba(255, 255, 255, 0.6)',
 };
 
 export const lightTheme: ThemeTokens = {
   dark: false,
-  background: '#F3F4F6', // Clean light gray background
-  card: '#FFFFFF', // Solid pure white card
-  cardBorder: 'rgba(139, 92, 246, 0.12)', // Subtle purple border edge
-  text: '#0F0E17',
-  textMuted: 'rgba(15, 14, 23, 0.5)',
-  primary: '#7C3AED', // Deeper violet for legibility
-  primaryGlow: 'rgba(124, 58, 237, 0.06)',
-  secondary: '#4F46E5', // Rich indigo
-  accent: '#6D28D9', // Deep purple
-  success: '#059669', // Deep emerald
-  danger: '#DC2626', // Rich red
-  divider: 'rgba(0, 0, 0, 0.06)',
-  shadow: 'rgba(139, 92, 246, 0.06)',
-  placeholderText: 'rgba(15, 14, 23, 0.35)',
+  background: '#F1F1F1',
+  surface: '#FFFFFF',
+  card: '#FAFAFA',
+  cardBorder: 'rgba(43, 43, 43, 0.11)',
+  text: '#141414',
+  textSecondary: '#2B2B2B',
+  textMuted: 'rgba(43, 43, 43, 0.58)',
+  primary: '#FC4778',
+  primaryDeep: '#E5484D',
+  primaryGlow: 'rgba(252, 71, 120, 0.1)',
+  secondary: '#2B2B2B',
+  accent: '#E5484D',
+  success: '#059669',
+  danger: '#DC2626',
+  warning: '#D97706',
+  divider: 'rgba(43, 43, 43, 0.1)',
+  shadow: 'rgba(0, 0, 0, 0.07)',
+  placeholderText: 'rgba(43, 43, 43, 0.42)',
+  spotlightBg: '#141518',
+  spotlightText: '#FFFFFF',
+  spotlightMuted: 'rgba(255, 255, 255, 0.62)',
 };
 
 export function useAppTheme(): ThemeTokens {

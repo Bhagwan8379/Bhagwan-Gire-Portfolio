@@ -1,4 +1,5 @@
 const expressAsyncHandler = require("express-async-handler")
+const crypto = require("crypto")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const validator = require("validator")
@@ -7,6 +8,7 @@ const fs = require("fs")
 const { AssemblyAI } = require('assemblyai')
 const Auth = require("../model/Auth")
 const { checkEmpty } = require("../utils/checkEmpty")
+const sendEmail = require("../utils/email")
 const { IO } = require("../socket/socket")
 const { ASSEMBLYAI_API_KEY, ADMIN_SECRET_SENTENCE, ADMIN_VOICE_FILE } = require("../utils/admin_voice_data")
 
@@ -243,4 +245,160 @@ exports.GetVoiceSecretSentence = expressAsyncHandler(async (req, res) => {
     const adminUser = await Auth.findOne();
     const sentence = adminUser ? (adminUser.voiceSecretSentence || ADMIN_SECRET_SENTENCE) : ADMIN_SECRET_SENTENCE;
     res.status(200).json({ success: true, voiceSecretSentence: sentence });
+});
+
+exports.ForgotPassword = expressAsyncHandler(async (req, res) => {
+    const rawEmail = (req.body?.email || "").trim();
+    if (!rawEmail || !validator.isEmail(rawEmail)) {
+        return res.status(400).json({ message: "Please enter a valid email address." });
+    }
+
+    const escaped = rawEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const admin = await Auth.findOne({ email: { $regex: new RegExp(`^${escaped}$`, "i") } });
+
+    if (!admin) {
+        return res.status(200).json({
+            success: true,
+            message: "If an admin account matches this email, a 6-digit OTP has been sent.",
+        });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    admin.resetOtpHash = otpHash;
+    admin.resetOtpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    admin.resetOtpAttempts = 0;
+    await admin.save();
+
+    const emailHtml = `
+        <div style="font-family: 'Inter', Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 28px; background: #f1f1f1; color: #141414; border-radius: 16px;">
+            <p style="font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #fc4778; font-weight: 700; margin: 0 0 8px;">Portfolio Studio Admin</p>
+            <h2 style="margin: 0 0 12px; font-size: 22px;">Password Reset Code</h2>
+            <p style="font-size: 14px; line-height: 1.6; color: #444444; margin: 0 0 20px;">
+                Use the 6-digit verification code below to reset your admin password. This code expires in 10 minutes.
+            </p>
+            <div style="background: #141518; color: #ffffff; text-align: center; padding: 18px; border-radius: 12px; font-size: 28px; font-weight: 800; letter-spacing: 8px; margin-bottom: 20px;">
+                ${otp}
+            </div>
+            <p style="font-size: 12px; color: #666666; margin: 0;">
+                If you did not request this password reset, you can safely ignore this email.
+            </p>
+        </div>
+    `;
+
+    const sent = await sendEmail({
+        email: admin.email,
+        subject: "Portfolio Admin — Password Reset OTP",
+        message: emailHtml,
+    });
+
+    if (!sent) {
+        admin.resetOtpHash = undefined;
+        admin.resetOtpExpiry = undefined;
+        admin.resetOtpAttempts = 0;
+        await admin.save();
+        return res.status(500).json({
+            message: "Unable to send OTP email right now. Please check email configuration.",
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        message: "If an admin account matches this email, a 6-digit OTP has been sent.",
+    });
+});
+
+exports.ResetPassword = expressAsyncHandler(async (req, res) => {
+    const rawEmail = (req.body?.email || "").trim();
+    const otp = String(req.body?.otp || "").trim();
+    const newPassword = req.body?.newPassword || "";
+
+    if (!rawEmail || !validator.isEmail(rawEmail)) {
+        return res.status(400).json({ message: "Valid email is required." });
+    }
+    if (!/^\d{6}$/.test(otp)) {
+        return res.status(400).json({ message: "Enter a valid 6-digit OTP." });
+    }
+    if (!validator.isStrongPassword(newPassword)) {
+        return res.status(400).json({
+            message: "Password must be 8+ chars with uppercase, lowercase, number, and symbol.",
+        });
+    }
+
+    const escaped = rawEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const admin = await Auth.findOne({ email: { $regex: new RegExp(`^${escaped}$`, "i") } });
+
+    if (!admin || !admin.resetOtpHash || !admin.resetOtpExpiry) {
+        return res.status(400).json({ message: "Invalid or expired OTP. Please request a new code." });
+    }
+
+    if (admin.resetOtpExpiry.getTime() < Date.now()) {
+        admin.resetOtpHash = undefined;
+        admin.resetOtpExpiry = undefined;
+        admin.resetOtpAttempts = 0;
+        await admin.save();
+        return res.status(400).json({ message: "OTP has expired. Please request a new code." });
+    }
+
+    if ((admin.resetOtpAttempts || 0) >= 5) {
+        admin.resetOtpHash = undefined;
+        admin.resetOtpExpiry = undefined;
+        admin.resetOtpAttempts = 0;
+        await admin.save();
+        return res.status(429).json({ message: "Too many invalid attempts. Please request a new OTP." });
+    }
+
+    const isOtpValid = await bcrypt.compare(otp, admin.resetOtpHash);
+    if (!isOtpValid) {
+        admin.resetOtpAttempts = (admin.resetOtpAttempts || 0) + 1;
+        await admin.save();
+        return res.status(400).json({ message: "Incorrect OTP code. Please check and try again." });
+    }
+
+    admin.password = await bcrypt.hash(newPassword, 10);
+    admin.resetOtpHash = undefined;
+    admin.resetOtpExpiry = undefined;
+    admin.resetOtpAttempts = 0;
+    await admin.save();
+
+    res.status(200).json({
+        success: true,
+        message: "Password reset successful. You can now sign in with your new password.",
+    });
+});
+
+exports.ChangePassword = expressAsyncHandler(async (req, res) => {
+    const currentPassword = req.body?.currentPassword || "";
+    const newPassword = req.body?.newPassword || "";
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Current and new passwords are required." });
+    }
+    if (!validator.isStrongPassword(newPassword)) {
+        return res.status(400).json({
+            message: "New password must be 8+ chars with uppercase, lowercase, number, and symbol.",
+        });
+    }
+    if (currentPassword === newPassword) {
+        return res.status(400).json({ message: "New password must be different from your current password." });
+    }
+
+    const admin = await Auth.findById(req.user);
+    if (!admin) {
+        return res.status(404).json({ message: "Admin account not found." });
+    }
+
+    const matches = await bcrypt.compare(currentPassword, admin.password);
+    if (!matches) {
+        return res.status(400).json({ message: "Current password is incorrect." });
+    }
+
+    admin.password = await bcrypt.hash(newPassword, 10);
+    await admin.save();
+
+    res.status(200).json({
+        success: true,
+        message: "Password updated successfully.",
+    });
 });

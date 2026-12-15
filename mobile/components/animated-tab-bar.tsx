@@ -1,12 +1,5 @@
-import React, { useRef, useCallback } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  Platform,
-  Dimensions,
-} from 'react-native';
+import React, { useCallback, useEffect } from 'react';
+import { View, Pressable, StyleSheet, Platform } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -19,10 +12,8 @@ import Animated, {
 import { BlurView } from 'expo-blur';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../theme/useTheme';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export interface TabItem {
   name: string;
@@ -36,9 +27,7 @@ interface AnimatedTabBarProps {
   onTabPress: (index: number, name: string) => void;
 }
 
-const SPRING_CONFIG = { damping: 15, stiffness: 280, mass: 0.8 };
-const TAB_HEIGHT = Platform.OS === 'ios' ? 88 : 68;
-const BOTTOM_INSET = Platform.OS === 'ios' ? 30 : 10;
+const SPRING_CONFIG = { damping: 16, stiffness: 300, mass: 0.75 };
 
 function AnimatedTabItem({
   tab,
@@ -55,43 +44,32 @@ function AnimatedTabItem({
   const translateY = useSharedValue(0);
   const iconScale = useSharedValue(isActive ? 1.1 : 1);
   const labelOpacity = useSharedValue(isActive ? 1 : 0);
-  const labelTranslateY = useSharedValue(isActive ? 0 : 6);
-  const glowOpacity = useSharedValue(isActive ? 1 : 0);
-  const pillWidth = useSharedValue(isActive ? 1 : 0);
-  const indicatorScale = useSharedValue(isActive ? 1 : 0);
+  const pillScale = useSharedValue(isActive ? 1 : 0);
 
-  // Animate when active changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (isActive) {
-      // Bounce up
       translateY.value = withSequence(
-        withSpring(-6, { damping: 10, stiffness: 350 }),
+        withSpring(-4, { damping: 12, stiffness: 360 }),
         withSpring(0, SPRING_CONFIG)
       );
-      iconScale.value = withSpring(1.15, SPRING_CONFIG);
-      labelOpacity.value = withTiming(1, { duration: 200 });
-      labelTranslateY.value = withSpring(0, SPRING_CONFIG);
-      glowOpacity.value = withTiming(1, { duration: 250 });
-      pillWidth.value = withSpring(1, SPRING_CONFIG);
-      indicatorScale.value = withSpring(1, { damping: 12, stiffness: 300 });
+      iconScale.value = withSpring(1.12, SPRING_CONFIG);
+      labelOpacity.value = withTiming(1, { duration: 190 });
+      pillScale.value = withSpring(1, SPRING_CONFIG);
     } else {
       iconScale.value = withSpring(1, SPRING_CONFIG);
-      labelOpacity.value = withTiming(0, { duration: 150 });
-      labelTranslateY.value = withSpring(4, SPRING_CONFIG);
-      glowOpacity.value = withTiming(0, { duration: 200 });
-      pillWidth.value = withSpring(0, SPRING_CONFIG);
-      indicatorScale.value = withSpring(0, { damping: 12, stiffness: 300 });
+      labelOpacity.value = withTiming(0, { duration: 140 });
+      pillScale.value = withSpring(0, SPRING_CONFIG);
     }
-  }, [isActive]);
+  }, [isActive, iconScale, labelOpacity, pillScale, translateY]);
 
   const handlePress = useCallback(() => {
     scale.value = withSequence(
-      withSpring(0.85, { damping: 10, stiffness: 400 }),
+      withSpring(0.88, { damping: 12, stiffness: 400 }),
       withSpring(1, SPRING_CONFIG)
     );
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
-  }, [onPress]);
+  }, [onPress, scale]);
 
   const containerAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }, { translateY: translateY.value }],
@@ -103,196 +81,172 @@ function AnimatedTabItem({
 
   const labelAnimStyle = useAnimatedStyle(() => ({
     opacity: labelOpacity.value,
-    transform: [{ translateY: labelTranslateY.value }],
-  }));
-
-  const glowAnimStyle = useAnimatedStyle(() => ({
-    opacity: glowOpacity.value,
+    transform: [
+      {
+        translateY: interpolate(labelOpacity.value, [0, 1], [4, 0], Extrapolation.CLAMP),
+      },
+    ],
   }));
 
   const pillAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: pillWidth.value }],
-    opacity: interpolate(pillWidth.value, [0, 0.3, 1], [0, 0.6, 1], Extrapolation.CLAMP),
-  }));
-
-  const dotAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: indicatorScale.value }],
-    opacity: indicatorScale.value,
+    transform: [{ scale: pillScale.value }],
+    opacity: interpolate(pillScale.value, [0, 0.35, 1], [0, 0.7, 1], Extrapolation.CLAMP),
   }));
 
   return (
     <Pressable onPress={handlePress} style={styles.tabItem}>
       <Animated.View style={[styles.tabInner, containerAnimStyle]}>
-        {/* Active pill background */}
-        <Animated.View style={[styles.pillBg, pillAnimStyle]}>
-          <LinearGradient
-            colors={[`${theme.primary}28`, `${theme.secondary}14`]}
-            style={StyleSheet.absoluteFillObject}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          />
-        </Animated.View>
-
-        {/* Glow behind icon */}
+        {/* Sliding Studio Active Capsule */}
         <Animated.View
           style={[
-            styles.iconGlow,
-            { backgroundColor: `${theme.primary}18` },
-            glowAnimStyle,
+            styles.activeCapsule,
+            {
+              backgroundColor: theme.dark
+                ? 'rgba(252, 71, 120, 0.16)'
+                : 'rgba(20, 21, 24, 0.08)',
+              borderColor: theme.dark
+                ? 'rgba(252, 71, 120, 0.35)'
+                : 'rgba(43, 43, 43, 0.1)',
+            },
+            pillAnimStyle,
           ]}
         />
 
-        {/* Icon */}
         <Animated.View style={iconAnimStyle}>
           <Feather
             name={tab.icon}
-            size={22}
+            size={20}
             color={isActive ? theme.primary : theme.textMuted}
           />
         </Animated.View>
 
-        {/* Label */}
         <Animated.Text
           style={[
             styles.tabLabel,
-            { color: isActive ? theme.primary : theme.textMuted },
+            { color: isActive ? theme.text : theme.textMuted },
             labelAnimStyle,
           ]}
           numberOfLines={1}
         >
           {tab.title}
         </Animated.Text>
-
-        {/* Bottom dot indicator */}
-        <Animated.View
-          style={[
-            styles.dotIndicator,
-            { backgroundColor: theme.primary },
-            dotAnimStyle,
-          ]}
-        />
       </Animated.View>
     </Pressable>
   );
 }
 
+/**
+ * Floating Glass Pill Tab Bar (inspired by Thinking Gods' floating capsule header).
+ */
 export default function AnimatedTabBar({
   tabs,
   activeIndex,
   onTabPress,
 }: AnimatedTabBarProps) {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const bottomOffset = Math.max(12, insets.bottom + 6);
 
   return (
-    <View style={[styles.container, { height: TAB_HEIGHT }]}>
-      {/* Blur background */}
-      {Platform.OS !== 'web' ? (
-        <BlurView
-          intensity={40}
-          tint={theme.dark ? 'dark' : 'light'}
-          style={StyleSheet.absoluteFillObject}
-        />
-      ) : null}
-
-      {/* Top border gradient */}
-      <LinearGradient
-        colors={[`${theme.primary}30`, `${theme.secondary}10`]}
-        style={styles.topBorder}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-      />
-
-      {/* Solid bg overlay for Android / extra opacity */}
+    <View
+      pointerEvents="box-none"
+      style={[styles.outerWrapper, { bottom: bottomOffset }]}
+    >
       <View
         style={[
-          StyleSheet.absoluteFillObject,
+          styles.capsuleContainer,
           {
-            backgroundColor: theme.dark
-              ? 'rgba(9, 8, 22, 0.82)'
-              : 'rgba(243, 244, 246, 0.88)',
+            borderColor: theme.dark
+              ? 'rgba(255, 255, 255, 0.12)'
+              : 'rgba(43, 43, 43, 0.12)',
+            shadowColor: '#000',
           },
         ]}
-      />
-
-      {/* Tab items */}
-      <View style={[styles.tabsRow, { paddingBottom: BOTTOM_INSET }]}>
-        {tabs.map((tab, index) => (
-          <AnimatedTabItem
-            key={tab.name}
-            tab={tab}
-            isActive={activeIndex === index}
-            onPress={() => onTabPress(index, tab.name)}
-            theme={theme}
+      >
+        {Platform.OS !== 'web' ? (
+          <BlurView
+            intensity={55}
+            tint={theme.dark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFillObject}
           />
-        ))}
+        ) : null}
+
+        <View
+          style={[
+            StyleSheet.absoluteFillObject,
+            {
+              backgroundColor: theme.dark
+                ? 'rgba(20, 21, 24, 0.84)'
+                : 'rgba(250, 250, 250, 0.92)',
+            },
+          ]}
+        />
+
+        <View style={styles.tabsRow}>
+          {tabs.map((tab, index) => (
+            <AnimatedTabItem
+              key={tab.name}
+              tab={tab}
+              isActive={activeIndex === index}
+              onPress={() => onTabPress(index, tab.name)}
+              theme={theme}
+            />
+          ))}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  outerWrapper: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    overflow: 'hidden',
+    left: 16,
+    right: 16,
+    alignItems: 'center',
   },
-  topBorder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1.5,
-    zIndex: 2,
+  capsuleContainer: {
+    width: '100%',
+    maxWidth: 480,
+    height: 66,
+    borderRadius: 999,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    elevation: 12,
   },
   tabsRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 8,
     paddingHorizontal: 8,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    height: '100%',
   },
   tabInner: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
-    minHeight: 50,
     paddingHorizontal: 8,
     paddingVertical: 6,
+    borderRadius: 999,
+    minWidth: 56,
     position: 'relative',
+    gap: 2,
   },
-  pillBg: {
-    position: 'absolute',
-    top: 0,
-    left: -10,
-    right: -10,
-    bottom: 0,
-    borderRadius: 14,
-    overflow: 'hidden',
-  },
-  iconGlow: {
-    position: 'absolute',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    top: 4,
+  activeCapsule: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   tabLabel: {
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.3,
-  },
-  dotIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
   },
 });
