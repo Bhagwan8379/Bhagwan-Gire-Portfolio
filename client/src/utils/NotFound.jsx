@@ -61,118 +61,46 @@ const NotFound = () => {
         );
     }
 
-    const styles = {
-        page: {
-            height: '100vh',
-            width: '100%',
-            background: 'radial-gradient(circle at top, #1a0033 0%, #0a001a 100%)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            overflow: 'hidden',
-            position: 'relative',
-            fontFamily: "'Poppins', sans-serif",
-            color: '#fff',
-        },
-        shimmerText: {
-            fontSize: '140px',
-            fontWeight: 'bold',
-            background: 'linear-gradient(90deg, #ff4ecd, #fff500, #ff77e9)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            animation: 'shimmer 4s infinite linear',
-            letterSpacing: '10px',
-        },
-        container: {
-            padding: '50px',
-            borderRadius: '30px',
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            backdropFilter: 'blur(10px)',
-            boxShadow: '0 0 40px rgba(255, 110, 220, 0.3)',
-            textAlign: 'center',
-            zIndex: 2,
-            animation: 'fadeUp 1.2s ease-out forwards',
-        },
-        subtitle: {
-            fontSize: '26px',
-            marginTop: '10px',
-            fontWeight: '600',
-            color: '#ff77e9',
-        },
-        description: {
-            fontSize: '16px',
-            maxWidth: '400px',
-            margin: '20px auto',
-            color: '#fefefe',
-            opacity: 0.85,
-        },
-        button: {
-            marginTop: '30px',
-            padding: '14px 36px',
-            fontSize: '16px',
-            borderRadius: '50px',
-            border: 'none',
-            background: 'linear-gradient(to right, #ff4ecd, #fff500)',
-            color: '#000',
-            fontWeight: '600',
-            cursor: 'pointer',
-            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-            boxShadow: '0 0 20px rgba(255, 118, 255, 0.4)',
-        },
-        particles: {
-            position: 'absolute',
-            width: '100%',
-            height: '100%',
-            top: 0,
-            left: 0,
-            backgroundImage:
-                'radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-            zIndex: 0,
-            animation: 'floatBg 60s linear infinite',
-        },
-        keyframes: `
-      @keyframes shimmer {
-        0% { background-position: -600px 0; }
-        100% { background-position: 600px 0; }
-      }
-      @keyframes fadeUp {
-        from { opacity: 0; transform: translateY(40px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-      @keyframes floatBg {
-        0% { background-position: 0 0; }
-        100% { background-position: 100px 100px; }
-      }
-    `,
-    };
-
     return (
-        <div style={styles.page}>
-            <style>{styles.keyframes}</style>
-            <div style={styles.particles}></div>
-
-            <div style={styles.container}>
-                <h1 style={styles.shimmerText}>404</h1>
-                <p style={styles.subtitle}>Page Not Found</p>
-                <p style={styles.description}>
-                    This page is off-limits. You’re outside the velvet ropes. Let’s get you back to the spotlight.
-                </p>
-                <Link
-                    to="/"
-                    style={styles.button}
-                    onMouseEnter={(e) => {
-                        e.target.style.transform = 'scale(1.05)';
-                        e.target.style.boxShadow = '0 0 30px rgba(255, 255, 150, 0.6)';
-                    }}
-                    onMouseLeave={(e) => {
-                        e.target.style.transform = 'scale(1)';
-                        e.target.style.boxShadow = '0 0 20px rgba(255, 118, 255, 0.4)';
-                    }}
+        <div
+            className="min-h-screen w-full bg-[#09090b] text-[#f4f4f5] flex items-center justify-center p-6"
+            style={{
+                backgroundImage:
+                    'linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
+                backgroundSize: '46px 46px',
+                fontFamily: "'Instrument Sans', 'Inter', sans-serif",
+            }}
+        >
+            <div className="max-w-lg w-full rounded-[28px] bg-[#141418]/92 backdrop-blur-xl border border-[#ff4d00]/30 p-10 sm:p-12 text-center space-y-6 shadow-2xl">
+                <span
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] uppercase tracking-[0.2em] text-[#ff4d00]"
+                    style={{ fontFamily: "'Space Mono', monospace" }}
                 >
-                    Return to Home
-                </Link>
+                    <span className="w-2 h-2 rounded-full bg-[#ff4d00] animate-pulse" />
+                    Error 404
+                </span>
+
+                <h1
+                    className="text-5xl sm:text-7xl font-black tracking-tight bg-gradient-to-r from-[#ff4d00] via-amber-400 to-white bg-clip-text text-transparent"
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                >
+                    Not Found.
+                </h1>
+
+                <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-sm mx-auto">
+                    Sorry, the page you are looking for does not exist. Let&rsquo;s go back to the home page.
+                </p>
+
+                <div className="pt-2">
+                    <Link
+                        to="/"
+                        className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#ff4d00] text-white hover:brightness-110 transition-all text-xs uppercase tracking-[0.14em] font-bold shadow-lg"
+                        style={{ fontFamily: "'Space Mono', monospace" }}
+                    >
+                        <ArrowLeft size={14} />
+                        <span>Back to Home</span>
+                    </Link>
+                </div>
             </div>
         </div>
     );

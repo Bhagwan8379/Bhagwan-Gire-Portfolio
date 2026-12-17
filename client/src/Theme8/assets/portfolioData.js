@@ -11,8 +11,8 @@ export const HERO_CONTENT = {
   statement:
     'I architect fast, maintainable web applications and cross-platform mobile products—pairing tactile interface craft with reliable MERN & React Native engineering.',
   metrics: [
-    { value: '5 Months', label: 'Experience' },
-    { value: '5', label: 'Builds Shipped' },
+    { value: '5 Months', label: 'Internship Experience' },
+    { value: '5', label: 'Freelance Builds' },
     { value: '100%', label: 'Responsive & Clean Code' },
   ],
   trustedStack: [
@@ -183,8 +183,8 @@ export const EXPERIENCE_LIST = [
   {
     period: '2024 — 2025',
     role: 'Full-Stack Developer Intern',
-    organization: 'Matic UI Team',
-    location: 'Remote / India',
+    organization: 'Devata Tech Pvt. Ltd.',
+    location: 'Aurangabad, Maharashtra',
     summary:
       'Engineered production-ready React components, integrated RESTful backend services, and improved layout responsiveness across core web modules.',
   },
@@ -211,7 +211,7 @@ export const TESTIMONIALS = [
     quote:
       'Bhagwan picks up complex UI requirements quickly and turns them into clean, dependable React components without needing constant hand-holding.',
     author: 'Engineering Lead',
-    context: 'Matic UI Team',
+    context: 'Devata Tech Pvt. Ltd.',
   },
   {
     quote:
@@ -229,9 +229,9 @@ export const TESTIMONIALS = [
 
 export const DELIVERY_HIGHLIGHTS = [
   {
-    metric: '5 Builds',
-    caption: 'Web platforms, dashboards, and React Native apps shipped end-to-end.',
-    tagA: 'FULL-STACK',
+    metric: '5 Freelance',
+    caption: 'Independent websites, dashboards, and React Native apps shipped end-to-end.',
+    tagA: 'FREELANCE',
     tagB: 'PRODUCTION',
   },
   {

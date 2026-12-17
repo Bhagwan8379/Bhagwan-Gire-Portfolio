@@ -210,17 +210,25 @@ const Loader = () => {
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center justify-center h-screen bg-[#0b0f19] text-white px-6 select-none"
+        className="flex flex-col items-center justify-center h-screen bg-[#09090b] text-[#f4f4f5] px-6 select-none"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
+          backgroundSize: '44px 44px',
+        }}
       >
-        <div className="w-56 space-y-4 text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-slate-200">
+        <div className="w-64 space-y-4 text-center">
+          <p className="text-xs font-mono uppercase tracking-[0.26em] text-[#ff4d00]">
+            Portfolio
+          </p>
+          <p className="text-base font-semibold tracking-tight text-zinc-100">
             Bhagwan Gire
           </p>
-          <div className="w-full h-[2px] bg-white/10 rounded-full overflow-hidden">
-            <div className="pro-bar w-1/2 h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" />
+          <div className="w-full h-[3px] bg-white/10 rounded-full overflow-hidden">
+            <div className="pro-bar w-1/2 h-full bg-gradient-to-r from-[#ff4d00] via-amber-500 to-orange-400 rounded-full" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
-            Loading Workspace
+          <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-zinc-400">
+            Loading...
           </p>
         </div>
       </div>

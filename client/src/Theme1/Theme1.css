@@ -1,0 +1,314 @@
+/* ==========================================================================
+   Layout 1: Thinking Gods Studio Motion Edition (Dual-Mode Light & Dark)
+   Combines Mesh Flow, Focus Reveal, Glow Ring Button, Scroll Key, Expanded Cards,
+   Card Folder, Coverflow Stage, and Send Hello paper-plane kinematics.
+   ========================================================================== */
+
+:root {
+  --a3-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --a3-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --a3-font-display: 'Outfit', 'Instrument Sans', sans-serif;
+  --a3-font-sans: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+  --a3-font-mono: 'Space Mono', monospace;
+}
+
+.a3-root[data-a3-mode="dark"] {
+  --a3-bg: #0a0c12;
+  --a3-bg-elevated: #111520;
+  --a3-panel: rgba(17, 21, 32, 0.84);
+  --a3-panel-solid: #121622;
+  --a3-ink: #f4f4f6;
+  --a3-ink-soft: #9ca3af;
+  --a3-hair: rgba(255, 255, 255, 0.11);
+  --a3-hair-hot: rgba(252, 71, 120, 0.48);
+  --a3-accent: #ff4d00;
+  --a3-accent-2: #fc4778;
+  --a3-accent-3: #38bdf8;
+  --a3-glow: rgba(255, 77, 0, 0.22);
+  --a3-grid: rgba(255, 255, 255, 0.04);
+  --a3-shadow: 0 26px 68px rgba(0, 0, 0, 0.62);
+}
+
+.a3-root[data-a3-mode="light"] {
+  --a3-bg: #f6f4ef;
+  --a3-bg-elevated: #ece8df;
+  --a3-panel: rgba(255, 255, 255, 0.90);
+  --a3-panel-solid: #ffffff;
+  --a3-ink: #17181c;
+  --a3-ink-soft: #525560;
+  --a3-hair: rgba(23, 24, 28, 0.11);
+  --a3-hair-hot: rgba(230, 68, 0, 0.42);
+  --a3-accent: #e64400;
+  --a3-accent-2: #e11d48;
+  --a3-accent-3: #0284c7;
+  --a3-glow: rgba(230, 68, 0, 0.16);
+  --a3-grid: rgba(23, 24, 28, 0.045);
+  --a3-shadow: 0 22px 54px rgba(18, 20, 28, 0.08);
+}
+
+.a3-root {
+  font-family: var(--a3-font-sans);
+  background-color: var(--a3-bg);
+  color: var(--a3-ink);
+  transition: background-color 0.42s var(--a3-ease), color 0.42s var(--a3-ease);
+}
+
+.a3-section-clip {
+  overflow-x: clip;
+}
+
+.a3-display {
+  font-family: var(--a3-font-display);
+}
+
+.a3-mono {
+  font-family: var(--a3-font-mono);
+}
+
+/* Slow drifting Noir / Studio gradient mesh washes */
+@keyframes a3MeshDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(26px, -18px, 0) scale(1.06); }
+}
+
+.a3-mesh-orb {
+  animation: a3MeshDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Spectrum Molten-Rose Headline Gradient */
+.a3-text-molten {
+  background: linear-gradient(112deg, var(--a3-accent) 0%, var(--a3-accent-2) 55%, var(--a3-accent-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Elevated Frosted Panel */
+.a3-chassis {
+  background: var(--a3-panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--a3-hair);
+  box-shadow: var(--a3-shadow);
+}
+
+/* 3D Perspective & Card Flip */
+.a3-perspective {
+  perspective: 1350px;
+}
+
+.a3-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.a3-backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.a3-holo-foil {
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Glow Ring Button (Thinking Gods orbiting conic spectrum ring around icon disc) */
+@keyframes a3RingOrbit {
+  to { transform: rotate(360deg); }
+}
+
+.tg-glow-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 1.25rem 0.45rem 0.45rem;
+  border-radius: 9999px;
+  font-family: var(--a3-font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: -0.01em;
+  background: var(--a3-panel-solid);
+  color: var(--a3-ink);
+  border: 1px solid var(--a3-hair);
+  box-shadow: 0 12px 30px var(--a3-glow);
+  transition: transform 0.28s var(--a3-spring), border-color 0.25s ease, box-shadow 0.28s ease;
+  cursor: pointer;
+}
+
+.tg-glow-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--a3-accent);
+  box-shadow: 0 16px 36px var(--a3-glow);
+}
+
+.tg-glow-disc {
+  position: relative;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tg-glow-disc::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, #ff4d00, #fc4778, #38bdf8, #ff9500, #ff4d00);
+  animation: a3RingOrbit 3.2s linear infinite;
+}
+
+.tg-glow-disc-inner {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  border-radius: inherit;
+  background: var(--a3-panel-solid);
+  display: grid;
+  place-items: center;
+  color: var(--a3-accent);
+}
+
+/* Tactile Scroll Key / Mechanical Keyswitch */
+.a3-mech-key {
+  border-radius: 0.85rem;
+  border: 1px solid var(--a3-hair);
+  border-bottom: 4px solid rgba(120, 125, 138, 0.36);
+  background: var(--a3-panel-solid);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+  transition: transform 0.14s var(--a3-ease), border-color 0.2s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+}
+
+.a3-mech-key:hover {
+  border-color: var(--a3-hair-hot);
+  transform: translateY(-2px);
+}
+
+.a3-mech-key.is-pressed,
+.a3-mech-key:active {
+  transform: translateY(2.5px);
+  border-bottom-width: 1.5px;
+  border-color: var(--a3-accent);
+  box-shadow: 0 2px 10px var(--a3-glow);
+}
+
+/* Standard Hardware / Chrome Pills */
+.a3-hardware-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1.35rem;
+  border-radius: 9999px;
+  background: var(--a3-accent);
+  color: #ffffff;
+  font-family: var(--a3-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 28px var(--a3-glow);
+  transition: transform 0.25s var(--a3-spring), filter 0.2s ease;
+  cursor: pointer;
+}
+
+.a3-hardware-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.a3-chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.68rem 1.2rem;
+  border-radius: 9999px;
+  background: var(--a3-panel-solid);
+  color: var(--a3-ink);
+  font-family: var(--a3-font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--a3-hair);
+  transition: transform 0.22s var(--a3-ease), border-color 0.22s ease;
+  cursor: pointer;
+}
+
+.a3-chrome-btn:hover {
+  border-color: var(--a3-accent);
+  transform: translateY(-1px);
+}
+
+/* Card Folder Bloom Hover */
+.tg-folder-card {
+  border-radius: 1.5rem;
+  background: var(--a3-panel-solid);
+  border: 1px solid var(--a3-hair);
+  overflow: hidden;
+  transition: transform 0.38s var(--a3-ease), border-color 0.3s ease, box-shadow 0.38s ease;
+}
+
+.tg-folder-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--a3-hair-hot);
+  box-shadow: 0 24px 52px var(--a3-glow);
+}
+
+.tg-folder-card:hover .tg-folder-img {
+  transform: scale(1.06);
+}
+
+.tg-folder-img {
+  transition: transform 0.6s var(--a3-ease);
+}
+
+/* Send Hello Paper Plane Launch */
+@keyframes tgPlaneFly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  45% { transform: translate(18px, -14px) scale(0.95); opacity: 0.9; }
+  100% { transform: translate(48px, -32px) scale(0.45); opacity: 0; }
+}
+
+.tg-plane-fly {
+  animation: tgPlaneFly 0.52s var(--a3-ease) forwards;
+}
+
+/* Ticket Tear Perforation Line */
+.a3-ticket-tear {
+  position: relative;
+  border-top: 2px dashed var(--a3-hair);
+}
+
+.a3-ticket-tear::before,
+.a3-ticket-tear::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--a3-bg);
+  border: 1px solid var(--a3-hair);
+}
+
+.a3-ticket-tear::before {
+  left: -35px;
+}
+
+.a3-ticket-tear::after {
+  right: -35px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a3-mesh-orb,
+  .tg-glow-disc::before {
+    animation: none !important;
+  }
+}

@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-unused-vars
 import React, { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
@@ -6,7 +7,7 @@ import { useSelector } from 'react-redux';
  * - Layout8 (Editorial Studio): disabled here (Theme8 renders its own minimal #111111 magnetic ring)
  * - Layout6 (Obsidian Codex): crisp gold hairline diamond + subtle gold dust
  * - Layout7 (Aura Glassmorphism): soft violet & warm amber aura sparks
- * - Layout1 (Professional): clean indigo-violet precision sparks
+ * - Layout1 (Atelier 3D): molten vermilion-amber hardware sparks
  */
 const ParticleCursor = () => {
   const canvasRef = useRef(null);
@@ -45,7 +46,7 @@ const ParticleCursor = () => {
         case 'Layout7':
           return { hues: [262, 38], size: 4.0, count: 2, shape: 'circle' };
         default:
-          return { hues: [255, 290], size: 3.4, count: 2, shape: 'circle' };
+          return { hues: [14, 34], size: 2.9, count: 2, shape: 'circle' };
       }
     };
 

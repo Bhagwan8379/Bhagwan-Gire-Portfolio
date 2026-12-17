@@ -1,34 +1,74 @@
+/* eslint-disable react/prop-types */
+// eslint-disable-next-line no-unused-vars
 import React, { useEffect, useRef, useState } from 'react';
-import { Mail, Github, Linkedin, X, Mic } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+    Mail,
+    Github,
+    Linkedin,
+    Code2,
+    X,
+    Mic,
+    ArrowUp,
+    Lock,
+    Eye,
+    EyeOff,
+    ShieldCheck,
+} from 'lucide-react';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import clsx from 'clsx';
-import { useAdminLoginMutation, useVoiceLoginAdminMutation, useGetVoiceSecretSentenceQuery } from '../redux/api/authApi';
 import { toast } from 'sonner';
-import { Meta, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import '../Theme1/Theme1.css';
+import {
+    useAdminLoginMutation,
+    useVoiceLoginAdminMutation,
+    useGetVoiceSecretSentenceQuery,
+} from '../redux/api/authApi';
+import { A3_PROFILE } from '../Theme1/data/portfolioData';
+
+const FOOTER_WORDS = ['Build', 'your', 'next', 'project'];
 
 const Footer = ({ isDark }) => {
     const [showModal, setShowModal] = useState(false);
-    const [Login, { isSuccess, isLoading, isError, error }] = useAdminLoginMutation();
-    const [voiceLogin, { isLoading: isProcessingVoice, isError: isVoiceError }] = useVoiceLoginAdminMutation();
+    const [showPassword, setShowPassword] = useState(false);
+    const [localTime, setLocalTime] = useState('');
+    const [Login, { isSuccess, isLoading, isError }] = useAdminLoginMutation();
+    const [voiceLogin, { isLoading: isProcessingVoice }] = useVoiceLoginAdminMutation();
     const { data: voiceSentenceData } = useGetVoiceSecretSentenceQuery();
     const navigate = useNavigate();
 
     // Voice Login State
     const [isRecording, setIsRecording] = useState(false);
-    const [spokenText, setSpokenText] = useState("");
-    const [voiceError, setVoiceError] = useState("");
+    const [spokenText, setSpokenText] = useState('');
+    const [voiceError, setVoiceError] = useState('');
     const mediaRecorderRef = useRef(null);
     const speechRecognitionRef = useRef(null);
     const audioChunksRef = useRef([]);
-    const spokenTextRef = useRef("");
+    const spokenTextRef = useRef('');
 
-    const ADMIN_SECRET_SENTENCE = voiceSentenceData?.voiceSecretSentence || "hi Jarvis";
+    const ADMIN_SECRET_SENTENCE = voiceSentenceData?.voiceSecretSentence || 'hi Jarvis';
+    const modeAttr = isDark ? 'dark' : 'light';
 
-
-    const handleMouseDown = (e) => {
-        if (e.detail > 1) e.preventDefault(); // blocks double-click
-    };
+    useEffect(() => {
+        const update = () => {
+            try {
+                const now = new Intl.DateTimeFormat('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                }).format(new Date());
+                setLocalTime(now);
+            } catch {
+                setLocalTime('');
+            }
+        };
+        update();
+        const id = window.setInterval(update, 30000);
+        return () => window.clearInterval(id);
+    }, []);
 
     const formik = useFormik({
         initialValues: {
@@ -39,15 +79,15 @@ const Footer = ({ isDark }) => {
             username: yup.string().required('Enter Email / Mobile'),
             password: yup.string().min(6, 'Minimum 6 characters').required('Enter Password'),
         }),
-        onSubmit: (values, { resetForm }) => {
-            Login(values);
+        onSubmit: async (values, { resetForm }) => {
+            await Login(values);
             resetForm();
             setShowModal(false);
         },
     });
 
     const stopRecording = () => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
             mediaRecorderRef.current.stop();
         }
         if (speechRecognitionRef.current) {
@@ -62,29 +102,32 @@ const Footer = ({ isDark }) => {
             return;
         }
 
-        setSpokenText("");
-        spokenTextRef.current = "";
-        setVoiceError("");
+        setSpokenText('');
+        spokenTextRef.current = '';
+        setVoiceError('');
 
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            setVoiceError("Web Speech API is not supported by your browser (e.g., Firefox, Opera). Please use Google Chrome, Safari, or Microsoft Edge.");
-            toast.error("Speech Recognition is not supported by this browser.");
+            setVoiceError(
+                'Web Speech API is not supported by your browser. Please use Chrome, Safari, or Edge.'
+            );
+            toast.error('Speech Recognition is not supported by this browser.');
             return;
         }
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            setVoiceError("Voice recognition/microphone features are not supported or secure context (HTTPS) is missing.");
-            toast.error("Microphone features are not supported by your browser.");
+            setVoiceError(
+                'Microphone access is unsupported or secure context (HTTPS) is missing.'
+            );
+            toast.error('Microphone features are not supported by your browser.');
             return;
         }
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             setIsRecording(true);
-            toast.success("🎙️ Listening... Please speak the sentence.");
+            toast.success('Listening... Please speak the voice command.');
 
-            // 1. Media Recorder for audio capture
             mediaRecorderRef.current = new MediaRecorder(stream);
             audioChunksRef.current = [];
             mediaRecorderRef.current.ondataavailable = (event) => {
@@ -93,35 +136,34 @@ const Footer = ({ isDark }) => {
             mediaRecorderRef.current.onstop = async () => {
                 const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
 
-                // Send to backend for verification
                 try {
                     const response = await voiceLogin(audioBlob).unwrap();
                     if (response.success) {
-                        toast.success("✅ Voice Login Success!");
+                        toast.success('Voice Login Verified!');
                         setShowModal(false);
-                        navigate("/admin");
+                        navigate('/admin');
                     } else {
-                        throw new Error(response.message || "Voice verification failed.");
+                        throw new Error(response.message || 'Voice verification failed.');
                     }
                 } catch (err) {
-                    const errorMessage = err.data?.message || err.message || "Voice login failed.";
+                    const errorMessage =
+                        err.data?.message || err.message || 'Voice login failed.';
                     setVoiceError(errorMessage);
-                    toast.error(`❌ ${errorMessage}`);
-                    setIsRecording(false); // Reset to allow another attempt
+                    toast.error(errorMessage);
+                    setIsRecording(false);
                 }
             };
 
-            // 2. Web Speech API for live transcription
             speechRecognitionRef.current = new SpeechRecognition();
             speechRecognitionRef.current.continuous = true;
             speechRecognitionRef.current.interimResults = true;
             speechRecognitionRef.current.onresult = (event) => {
                 const transcript = Array.from(event.results)
-                    .map(result => result[0])
-                    .map(result => result.transcript)
+                    .map((result) => result[0])
+                    .map((result) => result.transcript)
                     .join('');
                 setSpokenText(transcript);
-                spokenTextRef.current = transcript; // Set ref to avoid stale closure
+                spokenTextRef.current = transcript;
             };
             speechRecognitionRef.current.onerror = (event) => {
                 setVoiceError(`Speech recognition error: ${event.error}`);
@@ -130,20 +172,17 @@ const Footer = ({ isDark }) => {
 
             mediaRecorderRef.current.start();
             speechRecognitionRef.current.start();
-
         } catch (err) {
-            console.error("Microphone error:", err);
-            let msg = "Microphone access was denied. Please allow microphone access in your browser settings.";
-            if (err.name !== "NotAllowedError" && err.name !== "PermissionDeniedError") {
+            let msg = 'Microphone access denied. Please allow permission in browser settings.';
+            if (err.name !== 'NotAllowedError' && err.name !== 'PermissionDeniedError') {
                 msg = err.message || msg;
             }
             setVoiceError(msg);
-            toast.error(`❌ ${msg}`);
+            toast.error(msg);
             setIsRecording(false);
         }
     };
 
-    // Cleanup on component unmount
     useEffect(() => {
         return () => {
             if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
@@ -155,240 +194,302 @@ const Footer = ({ isDark }) => {
         };
     }, []);
 
-
     useEffect(() => {
         if (isSuccess) {
-            toast.success("✅ Login Success! .", {
-                duration: 1000,
-                style: {
-                    background: 'linear-gradient(to right, #11998e, #38ef7d)', // rich green gradient
-                    color: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '14px 24px',
-                    fontWeight: 'bold',
-                    fontSize: '16px',
-                    boxShadow: '0 6px 16px rgba(56, 239, 125, 0.4)', // soft green glow
-                    border: '1px solid #38ef7d',
-                    animation: 'fadeInUp 0.6s ease-out',
-                },
-            });
-            navigate("/admin")
+            toast.success('Admin logged in!');
+            navigate('/admin');
         }
-    }, [isSuccess]);
+    }, [isSuccess, navigate]);
+
     useEffect(() => {
         if (isLoading) {
-            toast.info("Please wait...", {
-                duration: 1000,
-                style: {
-                    background: 'linear-gradient(to right, #36d1dc, #5b86e5)', // sky blue gradient
-                    color: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '14px 24px',
-                    fontWeight: 'bold',
-                    fontSize: '16px',
-                    boxShadow: '0 6px 16px rgba(91, 134, 229, 0.4)', // soft blue glow
-                    border: '1px solid #5b86e5',
-                    animation: 'fadeInUp 0.6s ease-out',
-                }
-            })
-        } [isLoading]
-    })
+            toast.info('Signing in...', { duration: 900 });
+        }
+    }, [isLoading]);
+
     useEffect(() => {
         if (isError) {
-            toast.error("❌ Something went wrong!", {
-                duration: 1000,
-                style: {
-                    background: 'linear-gradient(to right, #e52d27, #b31217)', // rich red gradient
-                    color: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '14px 24px',
-                    fontWeight: 'bold',
-                    fontSize: '16px',
-                    boxShadow: '0 6px 16px rgba(229, 45, 39, 0.4)', // soft red glow
-                    border: '1px solid #e52d27',
-                    animation: 'fadeInUp 0.6s ease-out',
-                },
-            });
+            toast.error('Invalid username or password.');
         }
     }, [isError]);
 
     return (
         <>
             <footer
-                className={`py-10 relative z-10 transition-colors duration-300 border-t ${isDark
-                    ? 'bg-black/60 border-white/10 backdrop-blur-lg'
-                    : 'bg-white border-gray-200'
-                    }`}
+                data-a3-mode={modeAttr}
+                className="a3-root a3-section-clip relative border-t pt-16 pb-10 px-4 sm:px-6 lg:px-8"
+                style={{ borderColor: 'var(--a3-hair)' }}
             >
-                {/* Gradient Top Border */}
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500" />
-                {isError && JSON.stringify(error, null, 2)}
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-                    {/* Footer Text */}
-                    <p
-                        className={`text-center md:text-left text-base font-medium tracking-wide ${isDark
-                            ? 'text-transparent bg-clip-text bg-gradient-to-r from-purple-300 via-pink-300 to-indigo-300'
-                            : 'text-gray-700'
-                            }`}
-                    >
-                        © 2025 BHAGWAN GIRE. All rights reserved.
-                    </p>
+                <div className="max-w-7xl mx-auto space-y-12">
+                    {/* Thinking Gods Letter-Lift Architectural Headline */}
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                        <div className="space-y-3">
+                            <span
+                                className="a3-mono text-[10px] uppercase tracking-[0.22em]"
+                                style={{ color: 'var(--a3-accent)' }}
+                            >
+                                Available for Work
+                            </span>
 
-                    {/* Social Icons */}
-                    <div className="flex space-x-6 items-center">
-                        <a
-                            href="mailto:bhagwangire05@gmail.com"
-                            className={`transition duration-300 hover:scale-110 ${isDark ? 'text-purple-300 hover:text-white' : 'text-gray-600 hover:text-purple-600'}`}
-                        >
-                            <Mail size={22} />
-                        </a>
-                        <a
-                            href="https://github.com/Bhagwan8379"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`transition duration-300 hover:scale-110 ${isDark ? 'text-purple-300 hover:text-white' : 'text-gray-600 hover:text-purple-600'}`}
-                        >
-                            <Github size={22} />
-                        </a>
-                        <a
-                            href="https://www.linkedin.com/in/bhagwan-gire-84013a293/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`transition duration-300 hover:scale-110 ${isDark ? 'text-purple-300 hover:text-white' : 'text-gray-600 hover:text-purple-600'}`}
-                        >
-                            <Linkedin size={22} />
-                        </a>
+                            <h2 className="a3-display text-4xl sm:text-6xl font-black tracking-tight flex flex-wrap gap-x-3 gap-y-1 select-none">
+                                {FOOTER_WORDS.map((word) => (
+                                    <span key={word} className="inline-flex">
+                                        {word.split('').map((ch, idx) => (
+                                            <motion.span
+                                                key={`${word}-${idx}`}
+                                                whileHover={{ y: -7, color: 'var(--a3-accent)' }}
+                                                transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                                                className="inline-block cursor-default"
+                                            >
+                                                {ch}
+                                            </motion.span>
+                                        ))}
+                                    </span>
+                                ))}
+                            </h2>
+                        </div>
 
-                        {/* Admin Button */}
                         <button
-                            onClick={() => setShowModal(true)}
-                            className={`ml-4 px-4 py-1.5 w-20 rounded-md cursor-pointer text-sm font-medium border ${isDark ? "bg-black border-black text-black" : "bg-white border-white text-white"}  transition-all duration-300`}
+                            type="button"
+                            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                            className="a3-mech-key px-4 py-2.5 flex items-center gap-2 self-start md:self-auto"
                         >
-                            Admin Login
+                            <ArrowUp size={14} style={{ color: 'var(--a3-accent)' }} />
+                            <span className="a3-mono text-xs font-semibold uppercase tracking-wider">
+                                Back to Top
+                            </span>
                         </button>
                     </div>
+
+                    {/* Studio Columns */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t" style={{ borderColor: 'var(--a3-hair)' }}>
+                        <div className="space-y-1.5">
+                            <div className="a3-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                                Based In
+                            </div>
+                            <div className="text-sm font-semibold">{A3_PROFILE.city}</div>
+                            {localTime && (
+                                <div className="a3-mono text-xs opacity-70">{localTime} local time</div>
+                            )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <div className="a3-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                                Direct Email
+                            </div>
+                            <a
+                                href={`mailto:${A3_PROFILE.email}`}
+                                className="text-sm font-semibold hover:underline block truncate"
+                                style={{ color: 'var(--a3-accent)' }}
+                            >
+                                {A3_PROFILE.email}
+                            </a>
+                        </div>
+
+                        <div className="flex flex-wrap items-center sm:justify-end gap-2.5">
+                            <a
+                                href={`mailto:${A3_PROFILE.email}`}
+                                aria-label="Email Bhagwan Gire"
+                                className="a3-mech-key w-9 h-9 rounded-full flex items-center justify-center"
+                            >
+                                <Mail size={15} />
+                            </a>
+                            <a
+                                href="https://github.com/Bhagwan8379"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="GitHub"
+                                className="a3-mech-key w-9 h-9 rounded-full flex items-center justify-center"
+                            >
+                                <Github size={15} />
+                            </a>
+                            <a
+                                href="https://www.linkedin.com/in/bhagwan-gire-84013a293/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="LinkedIn"
+                                className="a3-mech-key w-9 h-9 rounded-full flex items-center justify-center"
+                            >
+                                <Linkedin size={15} />
+                            </a>
+                            <a
+                                href="https://leetcode.com/u/Bhagwan8379/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="LeetCode"
+                                className="a3-mech-key w-9 h-9 rounded-full flex items-center justify-center"
+                            >
+                                <Code2 size={15} />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => setShowModal(true)}
+                                className="a3-mech-key px-3 py-1.5 ml-1 flex items-center gap-1.5 opacity-80 hover:opacity-100"
+                                title="Admin Sign In"
+                            >
+                                <Lock size={12} style={{ color: 'var(--a3-accent)' }} />
+                                <span className="a3-mono text-[11px] uppercase">Admin Login</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p className="a3-mono text-xs pt-2 opacity-65 text-center sm:text-left">
+                        © {new Date().getFullYear()} {A3_PROFILE.name}. All rights reserved.
+                    </p>
                 </div>
             </footer>
 
-            {/* Admin Login Modal */}
-            {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-                    <div
-                        className={`w-full max-w-md rounded-2xl p-6 relative shadow-2xl transition-all duration-300 ${isDark
-                            ? 'bg-[#1a1a1a] text-white border border-green-900'
-                            : 'bg-white text-gray-800 border border-green-100'
-                            }`}
+            {/* Admin Login & Voice Recognition Modal */}
+            <AnimatePresence>
+                {showModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[125] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+                        onClick={() => {
+                            setShowModal(false);
+                            stopRecording();
+                        }}
                     >
-                        {/* Close Button */}
-                        <button
-                            onClick={() => { setShowModal(false); stopRecording(); }}
-                            className="absolute top-3 right-3 cursor-pointer text-gray-400 hover:text-red-500 transition"
+                        <motion.div
+                            data-a3-mode={modeAttr}
+                            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="a3-root a3-chassis w-full max-w-md rounded-3xl p-6 sm:p-8 relative"
                         >
-                            <X size={20} />
-                        </button>
-
-                        <h2
-                            className={`text-2xl font-bold mb-6 text-center ${isDark ? 'text-green-300' : 'text-green-700'}`}
-                        >
-                            Admin Login
-                        </h2>
-
-                        {/* Voice Login Section */}
-                        <div className="text-center mb-4">
                             <button
                                 type="button"
-                                onClick={handleVoiceLoginClick}
-                                disabled={isProcessingVoice}
-                                className={clsx(
-                                    "px-4 py-2 rounded-full text-white font-semibold transition-all duration-300 flex items-center justify-center gap-2 mx-auto",
-                                    {
-                                        "bg-green-500 hover:bg-green-600": !isRecording && !isProcessingVoice,
-                                        "bg-red-500 hover:bg-red-600 animate-pulse": isRecording,
-                                        "bg-gray-400 cursor-not-allowed": isProcessingVoice,
-                                    }
-                                )}
+                                onClick={() => {
+                                    setShowModal(false);
+                                    stopRecording();
+                                }}
+                                aria-label="Close modal"
+                                className="a3-mech-key absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center"
                             >
-                                <Mic size={20} />
-                                {isRecording ? "Stop Recording" : isProcessingVoice ? "Verifying..." : "Login with Voice"}
+                                <X size={15} />
                             </button>
-                            {isRecording ? (
-                                <p className="text-sm text-green-400 mt-2 animate-pulse">Say: "{ADMIN_SECRET_SENTENCE}"</p>
-                            ) : (
-                                <p className="text-xs text-gray-400 mt-2">
-                                    Voice Command: <span className="font-semibold text-green-400">"{ADMIN_SECRET_SENTENCE}"</span>
-                                </p>
-                            )}
-                            <p className="text-sm text-gray-400 mt-2 h-5">{spokenText}</p>
-                            {voiceError && <p className="text-sm text-red-400 mt-1">{voiceError}</p>}
-                        </div>
 
-
-                        <div className="relative my-4">
-                            <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-gray-600"></div>
-                            </div>
-                            <div className="relative flex justify-center text-sm">
-                                <span className={`px-2 ${isDark ? 'bg-[#1a1a1a] text-gray-400' : 'bg-white text-gray-500'}`}>
-                                    Or login with credentials
+                            <div className="text-center mb-6">
+                                <span
+                                    className="w-11 h-11 rounded-2xl mx-auto mb-3 flex items-center justify-center border"
+                                    style={{
+                                        borderColor: 'var(--a3-hair-hot)',
+                                        color: 'var(--a3-accent)',
+                                    }}
+                                >
+                                    <ShieldCheck size={20} />
                                 </span>
-                            </div>
-                        </div>
-
-
-                        <form onSubmit={formik.handleSubmit} className="space-y-4">
-                            {/* Email */}
-                            <div>
-                                <label className="block mb-1 text-sm font-medium">UserName</label>
-                                <input
-                                    type="text"
-                                    name="username"
-                                    placeholder="Enter UserName"
-                                    {...formik.getFieldProps('username')}
-                                    className={clsx(
-                                        'w-full px-4 py-2 rounded-md border outline-none transition-all',
-                                        isDark
-                                            ? 'bg-[#2b2b2b] border-green-900 text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500'
-                                            : 'bg-green-50 border-green-200 text-gray-800 placeholder-green-400 focus:ring-2 focus:ring-green-500',
-                                        formik.touched.username && formik.errors.username && 'border-red-500 ring-1 ring-red-400'
-                                    )}
-                                />
+                                <h2 className="a3-display text-2xl font-bold">Admin Login</h2>
+                                <p className="text-xs mt-1" style={{ color: 'var(--a3-ink-soft)' }}>
+                                    Sign in with voice command or your password
+                                </p>
                             </div>
 
-                            {/* Password */}
-                            <div>
-                                <div className="flex justify-between items-center ">
-                                    <label className="block mb-1 text-sm font-medium">Password</label>
-                                    <label
-                                        onClick={() => formik.setFieldValue('password', "Bhagwan8379832391@@")}
-                                        onMouseDown={handleMouseDown}
-                                        className={`block mb-1 text-sm font-medium cursor-pointer noselect ${isDark ? "text-black/5" : "text-white"}`}
-                                    >Bg</label>
-                                </div>
-                                <input
-                                    type="password"
-                                    name="password"
-                                    placeholder="••••••••"
-                                    {...formik.getFieldProps('password')}
-                                    className={clsx(
-                                        'w-full px-4 py-2 rounded-md border outline-none transition-all',
-                                        isDark
-                                            ? 'bg-[#2b2b2b] border-green-900 text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500'
-                                            : 'bg-green-50 border-green-200 text-gray-800 placeholder-green-400 focus:ring-2 focus:ring-green-500',
-                                        formik.touched.password && formik.errors.password && 'border-red-500 ring-1 ring-red-400'
-                                    )}
-                                />
-                            </div>
-
-                            <button
-                                type="submit"
-                                className="w-full bg-gradient-to-r from-green-400 to-lime-500 text-white py-2 rounded-md hover:from-green-500 hover:to-lime-600 transition-all"
+                            {/* Voice Login */}
+                            <div
+                                className="rounded-2xl p-4 border text-center mb-5"
+                                style={{ borderColor: 'var(--a3-hair)' }}
                             >
-                                Login
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+                                <button
+                                    type="button"
+                                    onClick={handleVoiceLoginClick}
+                                    disabled={isProcessingVoice}
+                                    className={clsx(
+                                        'px-4 py-2.5 rounded-full text-xs font-semibold text-white transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer',
+                                        isRecording
+                                            ? 'bg-rose-600 animate-pulse'
+                                            : isProcessingVoice
+                                            ? 'bg-zinc-500 cursor-not-allowed'
+                                            : 'bg-[#ff4d00] hover:brightness-110'
+                                    )}
+                                >
+                                    <Mic size={16} />
+                                    {isRecording
+                                        ? 'Stop Recording'
+                                        : isProcessingVoice
+                                        ? 'Checking Voice...'
+                                        : 'Login with Voice'}
+                                </button>
+
+                                <p className="a3-mono text-[11px] mt-2.5" style={{ color: 'var(--a3-ink-soft)' }}>
+                                    Say:{' '}
+                                    <span style={{ color: 'var(--a3-accent)' }}>
+                                        &quot;{ADMIN_SECRET_SENTENCE}&quot;
+                                    </span>
+                                </p>
+                                {spokenText && <p className="text-xs mt-1 opacity-80">{spokenText}</p>}
+                                {voiceError && <p className="text-xs text-rose-500 mt-1">{voiceError}</p>}
+                            </div>
+
+                            <form onSubmit={formik.handleSubmit} className="space-y-4">
+                                <div>
+                                    <label className="block a3-mono text-xs uppercase tracking-wider mb-1.5 opacity-80">
+                                        Username / Email
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="username"
+                                        placeholder="Enter email or mobile"
+                                        {...formik.getFieldProps('username')}
+                                        className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
+                                        style={{
+                                            background: isDark ? '#0b0e16' : '#f6f4ef',
+                                            borderColor:
+                                                formik.touched.username && formik.errors.username
+                                                    ? '#ef4444'
+                                                    : 'var(--a3-hair)',
+                                            color: 'var(--a3-ink)',
+                                        }}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block a3-mono text-xs uppercase tracking-wider mb-1.5 opacity-80">
+                                        Password
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            type={showPassword ? 'text' : 'password'}
+                                            name="password"
+                                            placeholder="••••••••"
+                                            {...formik.getFieldProps('password')}
+                                            className="w-full pl-4 pr-10 py-2.5 rounded-xl border text-sm outline-none"
+                                            style={{
+                                                background: isDark ? '#0b0e16' : '#f6f4ef',
+                                                borderColor:
+                                                    formik.touched.password && formik.errors.password
+                                                        ? '#ef4444'
+                                                        : 'var(--a3-hair)',
+                                                color: 'var(--a3-ink)',
+                                            }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword((p) => !p)}
+                                            aria-label="Toggle password visibility"
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 cursor-pointer"
+                                        >
+                                            {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    disabled={isLoading}
+                                    className="a3-hardware-btn w-full justify-center"
+                                >
+                                    <Lock size={13} />
+                                    <span>{isLoading ? 'Signing in...' : 'Sign In'}</span>
+                                </button>
+                            </form>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </>
     );
 };

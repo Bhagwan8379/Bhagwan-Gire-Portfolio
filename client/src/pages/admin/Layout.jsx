@@ -1,3 +1,5 @@
+/* eslint-disable react/prop-types */
+// eslint-disable-next-line no-unused-vars
 import React, { useEffect, useState, createContext } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -26,8 +28,8 @@ const Layout = () => {
 
     return (
         <div className={clsx(`flex min-h-screen transition-colors duration-500 font-sans admin-theme-${activeLayout}`, {
-            'bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white': activeLayout === 'Layout1' && isDark,
-            'bg-gradient-to-br from-yellow-50 via-white to-rose-100 text-gray-900': activeLayout === 'Layout1' && !isDark,
+            'bg-[#0a0c12] text-[#f4f4f6]': activeLayout === 'Layout1' && isDark,
+            'bg-[#f6f4ef] text-[#17181c]': activeLayout === 'Layout1' && !isDark,
         })}>
             {/* Sidebar */}
             <div className={clsx('admin-sidebar fixed top-0 left-0 h-full z-30 transition-all duration-300 ease-in-out overflow-hidden shadow-2xl border-r', {

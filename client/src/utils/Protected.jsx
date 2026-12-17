@@ -104,18 +104,28 @@ const Protected = ({ compo }) => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#0b0f19] text-white flex items-center justify-center p-6">
-      <div className="max-w-md w-full rounded-2xl border border-white/10 bg-white/5 p-10 text-center space-y-5">
-        <h1 className="text-3xl font-bold text-slate-100">Access Denied</h1>
-        <p className="text-sm text-slate-400">
-          You must be logged in as an admin to access this page.
+    <div
+      className="min-h-screen w-full bg-[#09090b] text-[#f4f4f5] flex items-center justify-center p-6"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
+        backgroundSize: '44px 44px',
+      }}
+    >
+      <div className="max-w-md w-full rounded-3xl border border-[#ff4d00]/30 bg-[#141418]/90 backdrop-blur-xl p-10 text-center space-y-5 shadow-2xl">
+        <span className="inline-block text-[11px] font-mono uppercase tracking-[0.22em] text-[#ff4d00]">
+          Admin Only
+        </span>
+        <h1 className="text-3xl font-bold text-zinc-100">Access Denied</h1>
+        <p className="text-sm text-zinc-400">
+          Please log in via Admin Login in the footer to open this page.
         </p>
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="px-6 py-3 rounded-full bg-indigo-600 text-white text-xs font-semibold uppercase tracking-wider hover:bg-indigo-500 transition-colors cursor-pointer"
+          className="px-7 py-3 rounded-full bg-[#ff4d00] text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer"
         >
-          Go Back Home
+          Back to Home
         </button>
       </div>
     </div>

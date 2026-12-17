@@ -28,7 +28,7 @@ const Home = () => {
             typeof window !== 'undefined' &&
             window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-        if ((layout === 'Layout6' || layout === 'Layout7' || layout === 'Layout8') && !prefersReducedMotion) {
+        if ((!layout || layout === 'Layout1' || layout === 'Layout6' || layout === 'Layout7' || layout === 'Layout8') && !prefersReducedMotion) {
             const lenis = new Lenis({
                 duration: 1.2,
                 easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -55,11 +55,12 @@ const Home = () => {
 
     useEffect(() => {
         // Remove all theme-specific classes first
-        document.body.classList.remove('theme-obsidian', 'theme-aura', 'theme-living-universe');
+        document.body.classList.remove('theme-atelier3d', 'theme-precision', 'theme-obsidian', 'theme-aura', 'theme-living-universe');
 
         // Set base class and add layout-specific class
         document.body.className = isDark ? 'dark' : 'light';
 
+        if (!layout || layout === 'Layout1') document.body.classList.add('theme-atelier3d');
         if (layout === 'Layout6') document.body.classList.add('theme-obsidian');
         if (layout === 'Layout7') document.body.classList.add('theme-aura');
         if (layout === 'Layout8') document.body.classList.add('theme-living-universe');
@@ -73,6 +74,8 @@ const Home = () => {
     const wrapperClass =
         layout === 'Layout8'
             ? 'min-h-screen bg-[#f1f1f1] text-[#2b2b2b]'
+            : !layout || layout === 'Layout1'
+            ? `min-h-screen transition-colors duration-300 ${isDark ? 'bg-[#0a0c12] text-[#f4f4f6]' : 'bg-[#f6f4ef] text-[#17181c]'}`
             : `min-h-screen transition-colors duration-300 ${isDark ? 'bg-black text-white' : 'bg-white text-gray-900'}`;
 
     return (

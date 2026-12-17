@@ -11,23 +11,24 @@ const ThemedToaster = () => {
     const getThemeConfig = () => {
         switch (layout) {
             case 'Layout1':
-                // Professional Theme - Clean and modern
+                // Atelier 3D - Obsidian frosted panel + Molten Vermilion border
                 return {
                     position: 'top-right',
                     toastOptions: {
                         style: {
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: '#ffffff',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            borderRadius: '12px',
-                            padding: '16px 20px',
-                            fontSize: '14px',
+                            background: 'rgba(20, 20, 24, 0.95)',
+                            color: '#f4f4f5',
+                            border: '1px solid rgba(255, 77, 0, 0.42)',
+                            borderRadius: '16px',
+                            padding: '14px 18px',
+                            fontSize: '13.5px',
                             fontWeight: '500',
-                            boxShadow: '0 8px 32px rgba(102, 126, 234, 0.3)',
-                            backdropFilter: 'blur(10px)',
+                            fontFamily: "'Instrument Sans', 'Inter', system-ui, sans-serif",
+                            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
+                            backdropFilter: 'blur(14px)',
                         },
                         className: 'professional-toast',
-                        duration: 4000,
+                        duration: 3800,
                     },
                 };
 
@@ -160,23 +161,24 @@ const ThemedToaster = () => {
                 };
 
             default:
-                // Default fallback - Pink gradient (matching particle default)
+                // Default matches Atelier 3D (Layout1)
                 return {
                     position: 'top-right',
                     toastOptions: {
                         style: {
-                            background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
-                            color: '#ffffff',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            borderRadius: '12px',
-                            padding: '16px 20px',
-                            fontSize: '14px',
+                            background: 'rgba(20, 20, 24, 0.95)',
+                            color: '#f4f4f5',
+                            border: '1px solid rgba(255, 77, 0, 0.42)',
+                            borderRadius: '16px',
+                            padding: '14px 18px',
+                            fontSize: '13.5px',
                             fontWeight: '500',
-                            boxShadow: '0 8px 32px rgba(236, 72, 153, 0.3)',
-                            backdropFilter: 'blur(10px)',
+                            fontFamily: "'Instrument Sans', 'Inter', system-ui, sans-serif",
+                            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
+                            backdropFilter: 'blur(14px)',
                         },
-                        className: 'default-toast',
-                        duration: 4000,
+                        className: 'professional-toast',
+                        duration: 3800,
                     },
                 };
         }
