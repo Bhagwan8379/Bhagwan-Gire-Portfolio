@@ -1,14 +1,13 @@
-const router = require("express").Router()
-const projectController = require("../controllers/projects.controller")
+const router = require("express").Router();
+const projectController = require("../controllers/projects.controller");
+const { adminProtected } = require("../middleware/Protected");
 
 router
-    .delete("/delete-project/:id", projectController.deleteProjects)
     .get("/get-all-projects", projectController.GetAllProjects)
-    .post("/add-projects", projectController.addProjects)
-    .put("/update-project/:id", projectController.updateProjects)
+    .post("/add-projects", adminProtected, projectController.addProjects)
+    .put("/update-project/:id", adminProtected, projectController.updateProjects)
+    .patch("/toggle-featured/:id", adminProtected, projectController.toggleFeatured)
+    .delete("/delete-project/:id", adminProtected, projectController.deleteProjects)
+    .post("/bulk-delete", adminProtected, projectController.bulkDeleteProjects);
 
-
-module.exports = router
-
-
-
+module.exports = router;

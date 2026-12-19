@@ -10,10 +10,26 @@ const Auth = require("../model/Auth")
 const { checkEmpty } = require("../utils/checkEmpty")
 const sendEmail = require("../utils/email")
 const { IO } = require("../socket/socket")
+const { logActivity } = require("../utils/auditLogger")
+const ActivityLog = require("../model/ActivityLog")
 const { ASSEMBLYAI_API_KEY, ADMIN_SECRET_SENTENCE, ADMIN_VOICE_FILE } = require("../utils/admin_voice_data")
+
+const getCookieOptions = () => {
+    const isProd = process.env.NODE_ENV === "production";
+    return {
+        maxAge: 1000 * 60 * 60 * 24,
+        httpOnly: true,
+        sameSite: isProd ? "none" : "lax",
+        secure: isProd,
+    };
+};
 
 
 exports.RegisterAdmin = expressAsyncHandler(async (req, res) => {
+    const existingCount = await Auth.countDocuments()
+    if (existingCount > 0) {
+        return res.status(403).json({ message: "Admin registration is disabled. An admin account already exists." })
+    }
     const { name, email, password, mobile } = req.body
     const { isError, error } = checkEmpty({ name, email, password })
     if (isError) {
@@ -34,7 +50,10 @@ exports.RegisterAdmin = expressAsyncHandler(async (req, res) => {
     }
     const hash = await bcrypt.hash(password, 10)
     const result = await Auth.create({ name, email, password: hash, mobile })
-    res.status(200).json({ message: "Register Admin Success", data: result })
+    res.status(200).json({
+        message: "Register Admin Success",
+        data: { _id: result._id, name: result.name, email: result.email },
+    })
 })
 
 exports.LoginAdmin = expressAsyncHandler(async (req, res) => {
@@ -55,16 +74,22 @@ exports.LoginAdmin = expressAsyncHandler(async (req, res) => {
     if (!verify) {
         return res.status(400).json({ message: "Password Not Matched.", error: "Your Password Do Not Matched" })
     }
-    const token = jwt.sign({ userId: isFound._id }, process.env.JWT_KEY, { expiresIn: "5h" })
-    res.cookie("Admin", token, {
-        maxAge: 1000 * 60 * 60 * 24,
-        httpOnly: true
+    const token = jwt.sign({ userId: isFound._id }, process.env.JWT_KEY, { expiresIn: "1d" })
+    res.cookie("Admin", token, getCookieOptions())
+    await logActivity({
+        action: "Admin Password Login",
+        category: "auth",
+        details: `${isFound.name} signed in via credentials`,
+        actor: isFound.email,
+        req,
     })
     res.status(200).json({
         message: "Admin Login Success", data: {
             _id: isFound._id,
             name: isFound.name,
             email: isFound.email,
+            mobile: isFound.mobile || "",
+            token,
         }
     })
 
@@ -146,10 +171,15 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
             return res.status(404).json({ message: "No admin user found in the system." });
         }
 
-        const token = jwt.sign({ userId: adminUser._id }, process.env.JWT_KEY, { expiresIn: "5h" });
-        res.cookie("Admin", token, {
-            maxAge: 1000 * 60 * 60 * 24,
-            httpOnly: true
+        const token = jwt.sign({ userId: adminUser._id }, process.env.JWT_KEY, { expiresIn: "1d" });
+        res.cookie("Admin", token, getCookieOptions());
+
+        await logActivity({
+            action: "Voice Biometric Login",
+            category: "auth",
+            details: `${adminUser.name} verified voice command`,
+            actor: adminUser.email,
+            req,
         });
 
         res.status(200).json({
@@ -159,6 +189,8 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
                 _id: adminUser._id,
                 name: adminUser.name,
                 email: adminUser.email,
+                mobile: adminUser.mobile || "",
+                token,
             }
         });
 
@@ -174,7 +206,18 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
 
 
 exports.logoutAdmin = expressAsyncHandler(async (req, res) => {
-    res.clearCookie("Admin")
+    const isProd = process.env.NODE_ENV === "production";
+    res.clearCookie("Admin", {
+        httpOnly: true,
+        sameSite: isProd ? "none" : "lax",
+        secure: isProd,
+    })
+    await logActivity({
+        action: "Admin Logout",
+        category: "auth",
+        details: "Admin session terminated",
+        req,
+    })
     res.json({ message: "Logout Success" })
 })
 
@@ -231,6 +274,13 @@ exports.UpdateBiometrics = expressAsyncHandler(async (req, res) => {
     }
 
     await admin.save();
+    await logActivity({
+        action: "Voice Biometrics Updated",
+        category: "security",
+        details: req.file ? "Updated voice secret phrase and reference audio" : "Updated voice secret phrase",
+        actor: admin.email,
+        req,
+    });
     res.status(200).json({
         message: "Biometrics updated successfully",
         success: true,
@@ -397,8 +447,77 @@ exports.ChangePassword = expressAsyncHandler(async (req, res) => {
     admin.password = await bcrypt.hash(newPassword, 10);
     await admin.save();
 
+    await logActivity({
+        action: "Admin Password Changed",
+        category: "security",
+        details: "Admin password updated from Security console",
+        actor: admin.email,
+        req,
+    });
+
     res.status(200).json({
         success: true,
         message: "Password updated successfully.",
     });
+});
+
+exports.GetProfile = expressAsyncHandler(async (req, res) => {
+    const admin = await Auth.findById(req.user).select("-password -resetOtpHash -resetOtpExpiry -resetOtpAttempts");
+    if (!admin) {
+        return res.status(404).json({ message: "Admin account not found." });
+    }
+    res.status(200).json({ success: true, data: admin });
+});
+
+exports.UpdateProfile = expressAsyncHandler(async (req, res) => {
+    const { name, email, mobile } = req.body;
+    const admin = await Auth.findById(req.user);
+    if (!admin) {
+        return res.status(404).json({ message: "Admin account not found." });
+    }
+    if (name && name.trim()) admin.name = name.trim();
+    if (email && email.trim()) {
+        if (!validator.isEmail(email.trim())) {
+            return res.status(400).json({ message: "Enter a valid email address." });
+        }
+        admin.email = email.trim();
+    }
+    if (mobile !== undefined) {
+        admin.mobile = String(mobile).trim();
+    }
+    await admin.save();
+    await logActivity({
+        action: "Admin Profile Updated",
+        category: "security",
+        details: `Updated profile for ${admin.email}`,
+        actor: admin.email,
+        req,
+    });
+    res.status(200).json({
+        success: true,
+        message: "Profile updated successfully.",
+        data: {
+            _id: admin._id,
+            name: admin.name,
+            email: admin.email,
+            mobile: admin.mobile || "",
+        }
+    });
+});
+
+exports.GetActivityLogs = expressAsyncHandler(async (req, res) => {
+    const limit = Math.min(Number(req.query.limit) || 100, 300);
+    const logs = await ActivityLog.find().sort({ createdAt: -1 }).limit(limit);
+    res.status(200).json({ success: true, result: logs });
+});
+
+exports.ClearActivityLogs = expressAsyncHandler(async (req, res) => {
+    await ActivityLog.deleteMany({});
+    await logActivity({
+        action: "Audit Logs Cleared",
+        category: "security",
+        details: "Previous activity logs were cleared by admin",
+        req,
+    });
+    res.status(200).json({ success: true, message: "Activity logs cleared." });
 });

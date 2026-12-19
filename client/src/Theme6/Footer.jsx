@@ -283,8 +283,6 @@ const FooterTheme6 = () => {
         },
     });
 
-    const handleMouseDown = (e) => { if (e.detail > 1) e.preventDefault(); };
-
     /* Grid lines config */
     const gridLines = Array.from({ length: 12 }, (_, i) => ({
         left: `${(i + 0.5) * (100 / 12)}%`,
@@ -500,13 +498,6 @@ const FooterTheme6 = () => {
                                         marginBottom: '6px',
                                     }}>
                                         {formik.touched[field] && formik.errors[field] ? formik.errors[field] : field}
-                                        {field === 'password' && (
-                                            <span
-                                                onClick={() => formik.setFieldValue('password', 'Bhagwan8379832391@@')}
-                                                onMouseDown={handleMouseDown}
-                                                style={{ color: 'rgba(0,0,0,0)', cursor: 'pointer', userSelect: 'none', marginLeft: '8px' }}
-                                            >Bg</span>
-                                        )}
                                     </label>
                                     <input
                                         type={field === 'password' ? 'password' : 'text'}

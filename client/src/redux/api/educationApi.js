@@ -1,56 +1,49 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
-
-const getBackendUrl = () => {
-    if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
-        return "http://localhost:5000";
-    }
-    return import.meta.env.VITE_BACKEND_URL || "https://bhagwan-gire-portfolio-server.vercel.app";
-};
+import { createApi } from "@reduxjs/toolkit/query/react";
+import { createAuthBaseQuery } from "./baseQuery";
 
 export const educationApi = createApi({
     reducerPath: "educationApi",
-    baseQuery: fetchBaseQuery({ baseUrl: `${getBackendUrl()}/api/education`, credentials: "include" }),
+    baseQuery: createAuthBaseQuery("/api/education"),
     tagTypes: ["education"],
-    endpoints: (builder) => {
-        return {
-            getAllEducation: builder.query({
-                query: () => {
-                    return {
-                        url: "/get-all-education",
-                        method: "GET"
-                    }
-                },
-                transformResponse: data => data.result,
-                providesTags: ["education"]
+    endpoints: (builder) => ({
+        getAllEducation: builder.query({
+            query: () => ({
+                url: "/get-all-education",
+                method: "GET",
             }),
-
-            addEducation: builder.mutation({
-                query: educationData => {
-                    return {
-                        url: "/add-education",
-                        method: "POST",
-                        body: educationData
-                    }
-                },
-                invalidatesTags: ["education"]
+            transformResponse: (data) => data.result,
+            providesTags: ["education"],
+        }),
+        addEducation: builder.mutation({
+            query: (educationData) => ({
+                url: "/add-education",
+                method: "POST",
+                body: educationData,
             }),
-            deleteEducation: builder.mutation({
-                query: id => {
-                    return {
-                        url: `/delete-education/${id}`,
-                        method: "DELETE",
-                    }
-                },
-                invalidatesTags: ["education"]
+            invalidatesTags: ["education"],
+        }),
+        updateEducation: builder.mutation({
+            query: ({ id, educationData }) => ({
+                url: `/update-education/${id}`,
+                method: "PUT",
+                body: educationData,
             }),
-
-        }
-    }
-})
+            invalidatesTags: ["education"],
+        }),
+        deleteEducation: builder.mutation({
+            query: (id) => ({
+                url: `/delete-education/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["education"],
+        }),
+    }),
+});
 
 export const {
     useGetAllEducationQuery,
     useAddEducationMutation,
+    useUpdateEducationMutation,
     useDeleteEducationMutation,
-    useLazyGetAllEducationQuery
-} = educationApi
+    useLazyGetAllEducationQuery,
+} = educationApi;

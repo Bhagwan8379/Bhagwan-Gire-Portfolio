@@ -1,111 +1,266 @@
 /* ==========================================================================
-   Theme-aware styling for /admin workspace (Layout1, Layout6, Layout7, Layout8)
-   Preserves all existing component structure & Formik/RTK Query logic.
+   Studio Command Center Theme System (/admin)
+   Theme-aware across Layout1, Layout6, Layout7, Layout8 + Dark & Light modes
    ========================================================================== */
 
-/* Layout1 — Atelier 3D (Obsidian Charcoal / Warm Ceramic & Molten Vermilion) */
-.admin-theme-Layout1 {
+.admin-shell {
+  --adm-bg: #0a0c12;
+  --adm-surface: rgba(17, 21, 32, 0.88);
+  --adm-surface-solid: #121622;
+  --adm-surface-2: rgba(255, 255, 255, 0.04);
+  --adm-border: rgba(255, 255, 255, 0.1);
+  --adm-border-strong: rgba(255, 77, 0, 0.4);
+  --adm-ink: #f4f4f6;
+  --adm-muted: #9ca3af;
+  --adm-accent: #ff4d00;
+  --adm-accent-2: #fc4778;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(255, 77, 0, 0.14);
+  --adm-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  font-family: 'Instrument Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--adm-bg);
+  color: var(--adm-ink);
+  min-height: 100vh;
+}
+
+/* Layout1 Light */
+.admin-shell[data-adm-theme="Layout1"][data-adm-mode="light"] {
+  --adm-bg: #f6f4ef;
+  --adm-surface: rgba(255, 255, 255, 0.94);
+  --adm-surface-solid: #ffffff;
+  --adm-surface-2: rgba(23, 24, 28, 0.035);
+  --adm-border: rgba(23, 24, 28, 0.11);
+  --adm-border-strong: rgba(230, 68, 0, 0.42);
+  --adm-ink: #17181c;
+  --adm-muted: #5b606e;
+  --adm-accent: #e64400;
+  --adm-accent-2: #e11d48;
+  --adm-accent-soft: rgba(230, 68, 0, 0.1);
+  --adm-shadow: 0 18px 44px rgba(18, 20, 28, 0.08);
+}
+
+/* Layout1 Dark background texture */
+.admin-shell[data-adm-theme="Layout1"] {
   background-image:
-    radial-gradient(circle at 15% 15%, rgba(255, 77, 0, 0.08), transparent 36%),
+    radial-gradient(circle at 12% 10%, rgba(255, 77, 0, 0.08), transparent 36%),
     linear-gradient(to right, rgba(120, 120, 130, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(120, 120, 130, 0.04) 1px, transparent 1px) !important;
-  background-size: 100% 100%, 42px 42px, 42px 42px !important;
-  font-family: 'Instrument Sans', 'Inter', sans-serif !important;
+    linear-gradient(to bottom, rgba(120, 120, 130, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 42px 42px, 42px 42px;
 }
 
-.admin-theme-Layout1 .admin-sidebar,
-.admin-theme-Layout1 .admin-navbar {
+/* Layout6 — Obsidian Codex */
+.admin-shell[data-adm-theme="Layout6"][data-adm-mode="dark"] {
+  --adm-bg: #090909;
+  --adm-surface: #101010;
+  --adm-surface-solid: #121212;
+  --adm-surface-2: rgba(201, 168, 76, 0.05);
+  --adm-border: rgba(201, 168, 76, 0.22);
+  --adm-border-strong: rgba(201, 168, 76, 0.55);
+  --adm-ink: #f0ece1;
+  --adm-muted: #9a9486;
+  --adm-accent: #c9a84c;
+  --adm-accent-2: #e5c46b;
+  --adm-accent-fg: #090909;
+  --adm-accent-soft: rgba(201, 168, 76, 0.14);
+}
+
+.admin-shell[data-adm-theme="Layout6"][data-adm-mode="light"] {
+  --adm-bg: #f6f3eb;
+  --adm-surface: #ffffff;
+  --adm-surface-solid: #ffffff;
+  --adm-surface-2: rgba(163, 126, 34, 0.05);
+  --adm-border: rgba(163, 126, 34, 0.22);
+  --adm-border-strong: rgba(163, 126, 34, 0.5);
+  --adm-ink: #1a1814;
+  --adm-muted: #6e6759;
+  --adm-accent: #a67f1e;
+  --adm-accent-2: #c9a84c;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(166, 127, 30, 0.11);
+  --adm-shadow: 0 18px 40px rgba(30, 24, 10, 0.07);
+}
+
+/* Layout7 — Aura Glassmorphism */
+.admin-shell[data-adm-theme="Layout7"][data-adm-mode="dark"] {
+  --adm-bg: #050512;
+  --adm-surface: rgba(18, 18, 42, 0.72);
+  --adm-surface-solid: #11112b;
+  --adm-surface-2: rgba(168, 85, 247, 0.08);
+  --adm-border: rgba(255, 255, 255, 0.12);
+  --adm-border-strong: rgba(168, 85, 247, 0.5);
+  --adm-ink: #ffffff;
+  --adm-muted: #a5a6c7;
+  --adm-accent: #a855f7;
+  --adm-accent-2: #f59e0b;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(168, 85, 247, 0.16);
+  background-image: radial-gradient(circle at 20% 18%, #16163f 0%, #050512 72%);
+}
+
+.admin-shell[data-adm-theme="Layout7"][data-adm-mode="light"] {
+  --adm-bg: #f4f3ff;
+  --adm-surface: rgba(255, 255, 255, 0.88);
+  --adm-surface-solid: #ffffff;
+  --adm-surface-2: rgba(124, 58, 237, 0.05);
+  --adm-border: rgba(124, 58, 237, 0.16);
+  --adm-border-strong: rgba(124, 58, 237, 0.45);
+  --adm-ink: #17152b;
+  --adm-muted: #5d5b7a;
+  --adm-accent: #7c3aed;
+  --adm-accent-2: #d97706;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(124, 58, 237, 0.1);
+  --adm-shadow: 0 18px 44px rgba(55, 40, 120, 0.08);
+}
+
+/* Layout8 — Editorial Studio */
+.admin-shell[data-adm-theme="Layout8"][data-adm-mode="light"] {
+  --adm-bg: #f1f1f1;
+  --adm-surface: #fafafa;
+  --adm-surface-solid: #ffffff;
+  --adm-surface-2: rgba(20, 21, 24, 0.04);
+  --adm-border: rgba(43, 43, 43, 0.12);
+  --adm-border-strong: rgba(252, 71, 120, 0.5);
+  --adm-ink: #141518;
+  --adm-muted: #666666;
+  --adm-accent: #fc4778;
+  --adm-accent-2: #141518;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(252, 71, 120, 0.12);
+  --adm-shadow: 0 18px 44px rgba(0, 0, 0, 0.06);
+  background-image: radial-gradient(rgba(43, 43, 43, 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.admin-shell[data-adm-theme="Layout8"][data-adm-mode="dark"] {
+  --adm-bg: #0f1014;
+  --adm-surface: rgba(22, 24, 30, 0.92);
+  --adm-surface-solid: #16181e;
+  --adm-surface-2: rgba(255, 255, 255, 0.045);
+  --adm-border: rgba(255, 255, 255, 0.1);
+  --adm-border-strong: rgba(252, 71, 120, 0.5);
+  --adm-ink: #f4f4f6;
+  --adm-muted: #9ca3af;
+  --adm-accent: #fc4778;
+  --adm-accent-2: #ff6b93;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(252, 71, 120, 0.15);
+}
+
+/* Shared Surface & Input Utilities */
+.adm-card {
+  background: var(--adm-surface);
   backdrop-filter: blur(18px);
-  border-color: rgba(255, 77, 0, 0.24) !important;
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--adm-border);
+  box-shadow: var(--adm-shadow);
 }
 
-.admin-theme-Layout1 input:focus,
-.admin-theme-Layout1 textarea:focus,
-.admin-theme-Layout1 select:focus {
-  border-color: #ff4d00 !important;
-  outline: none !important;
+.adm-card-solid {
+  background: var(--adm-surface-solid);
+  border: 1px solid var(--adm-border);
+  box-shadow: var(--adm-shadow);
 }
 
-/* Layout8 — Editorial Studio (#f1f1f1 canvas, #fafafa cards, #2b2b2b ink, #fc4778 accent) */
-.admin-theme-Layout8 {
-  background-color: #f1f1f1 !important;
-  background-image: radial-gradient(rgba(43, 43, 43, 0.12) 1px, transparent 1px) !important;
-  background-size: 22px 22px !important;
-  color: #2b2b2b !important;
-  font-family: 'Instrument Sans', 'Inter', sans-serif !important;
+.adm-input {
+  width: 100%;
+  background: var(--adm-surface-2);
+  color: var(--adm-ink);
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.875rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  outline: none;
 }
 
-.admin-theme-Layout8 .admin-sidebar,
-.admin-theme-Layout8 .admin-navbar {
-  background: rgba(250, 250, 250, 0.92) !important;
-  backdrop-filter: blur(16px);
-  color: #141414 !important;
-  border-color: rgba(43, 43, 43, 0.12) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+.adm-input::placeholder {
+  color: var(--adm-muted);
+  opacity: 0.75;
 }
 
-.admin-theme-Layout8 input,
-.admin-theme-Layout8 textarea,
-.admin-theme-Layout8 select {
-  background: #ffffff !important;
-  color: #141414 !important;
-  border: 1px solid rgba(43, 43, 43, 0.16) !important;
-  border-radius: 12px !important;
+.adm-input:focus {
+  border-color: var(--adm-accent);
+  box-shadow: 0 0 0 3px var(--adm-accent-soft);
 }
 
-.admin-theme-Layout8 input:focus,
-.admin-theme-Layout8 textarea:focus,
-.admin-theme-Layout8 select:focus {
-  border-color: #fc4778 !important;
-  outline: none !important;
+.adm-input option {
+  background: var(--adm-surface-solid);
+  color: var(--adm-ink);
 }
 
-.admin-theme-Layout8 table {
-  background: #fafafa !important;
-  color: #2b2b2b !important;
-  border: 1px solid rgba(43, 43, 43, 0.12) !important;
-  border-radius: 18px !important;
-  overflow: hidden;
+.adm-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--adm-accent);
+  color: var(--adm-accent-fg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0.62rem 1.15rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
 }
 
-/* Layout6 — Obsidian Codex (#090909 sanctuary, #c9a84c gold) */
-.admin-theme-Layout6 {
-  background: #090909 !important;
-  color: #e5e5e5 !important;
+.adm-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px var(--adm-accent-soft);
 }
 
-.admin-theme-Layout6 .admin-sidebar,
-.admin-theme-Layout6 .admin-navbar {
-  background: #0f0f0f !important;
-  color: #c9a84c !important;
-  border-color: rgba(201, 168, 76, 0.25) !important;
+.adm-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.admin-theme-Layout6 input,
-.admin-theme-Layout6 textarea,
-.admin-theme-Layout6 select {
-  background: #121212 !important;
-  color: #f5f5f5 !important;
-  border: 1px solid rgba(201, 168, 76, 0.3) !important;
+.adm-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--adm-surface-2);
+  color: var(--adm-ink);
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  padding: 0.58rem 1rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.16s ease;
 }
 
-/* Layout7 — Aura Glassmorphism (#050512 deep navy, frosted glass) */
-.admin-theme-Layout7 {
-  background: radial-gradient(circle at 20% 20%, #121232 0%, #050512 75%) !important;
-  color: #ffffff !important;
+.adm-btn-ghost:hover:not(:disabled) {
+  border-color: var(--adm-border-strong);
+  transform: translateY(-1px);
 }
 
-.admin-theme-Layout7 .admin-sidebar,
-.admin-theme-Layout7 .admin-navbar {
-  background: rgba(10, 10, 24, 0.72) !important;
-  backdrop-filter: blur(18px);
-  border-color: rgba(255, 255, 255, 0.12) !important;
+.adm-btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.admin-theme-Layout7 input,
-.admin-theme-Layout7 textarea,
-.admin-theme-Layout7 select {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+.adm-mono {
+  font-family: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Custom sleek scrollbars inside admin */
+.admin-shell ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-shell ::-webkit-scrollbar-thumb {
+  background: var(--adm-border);
+  border-radius: 999px;
+}
+
+.admin-shell ::-webkit-scrollbar-thumb:hover {
+  background: var(--adm-accent);
 }

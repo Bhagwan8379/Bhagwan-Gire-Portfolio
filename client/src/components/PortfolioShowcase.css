@@ -1,0 +1,180 @@
+/* ==========================================================================
+   Theme-Native Admin-Driven Portfolio Showcase
+   Matches Layout1, Layout6, Layout7, and Layout8 seamlessly (Dark & Light)
+   ========================================================================== */
+
+.ps-root {
+  --ps-bg: #0a0c12;
+  --ps-card: rgba(17, 21, 32, 0.86);
+  --ps-card-solid: #121622;
+  --ps-surface-2: rgba(255, 255, 255, 0.04);
+  --ps-border: rgba(255, 255, 255, 0.11);
+  --ps-border-hot: rgba(255, 77, 0, 0.45);
+  --ps-ink: #f4f4f6;
+  --ps-muted: #9ca3af;
+  --ps-accent: #ff4d00;
+  --ps-accent-soft: rgba(255, 77, 0, 0.14);
+  --ps-accent-fg: #ffffff;
+  --ps-font-display: 'Outfit', 'Instrument Sans', sans-serif;
+  --ps-font-body: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+  --ps-font-mono: 'Space Mono', monospace;
+  --ps-radius: 20px;
+  --ps-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+
+  background-color: var(--ps-bg);
+  color: var(--ps-ink);
+  font-family: var(--ps-font-body);
+  border-top: 1px solid var(--ps-border);
+  overflow-x: clip;
+}
+
+/* Layout1 — Light */
+.ps-root[data-ps-theme="Layout1"][data-ps-mode="light"] {
+  --ps-bg: #f6f4ef;
+  --ps-card: rgba(255, 255, 255, 0.94);
+  --ps-card-solid: #ffffff;
+  --ps-surface-2: rgba(23, 24, 28, 0.04);
+  --ps-border: rgba(23, 24, 28, 0.11);
+  --ps-border-hot: rgba(230, 68, 0, 0.45);
+  --ps-ink: #17181c;
+  --ps-muted: #525560;
+  --ps-accent: #e64400;
+  --ps-accent-soft: rgba(230, 68, 0, 0.1);
+  --ps-shadow: 0 18px 42px rgba(18, 20, 28, 0.07);
+}
+
+/* Layout6 — Obsidian Codex */
+.ps-root[data-ps-theme="Layout6"] {
+  --ps-bg: #090909;
+  --ps-card: rgba(17, 17, 22, 0.82);
+  --ps-card-solid: #111116;
+  --ps-surface-2: rgba(201, 168, 76, 0.055);
+  --ps-border: rgba(201, 168, 76, 0.22);
+  --ps-border-hot: rgba(201, 168, 76, 0.55);
+  --ps-ink: #f2f2f8;
+  --ps-muted: #9898a8;
+  --ps-accent: #c9a84c;
+  --ps-accent-soft: rgba(201, 168, 76, 0.14);
+  --ps-accent-fg: #090909;
+  --ps-font-display: 'Cormorant Garamond', Georgia, serif;
+  --ps-font-body: 'DM Sans', system-ui, sans-serif;
+  --ps-font-mono: 'JetBrains Mono', monospace;
+  --ps-radius: 12px;
+}
+
+/* Layout7 — Aura Glassmorphism */
+.ps-root[data-ps-theme="Layout7"] {
+  --ps-bg: #050512;
+  --ps-card: rgba(12, 12, 26, 0.58);
+  --ps-card-solid: #0f0f24;
+  --ps-surface-2: rgba(139, 92, 246, 0.08);
+  --ps-border: rgba(255, 255, 255, 0.11);
+  --ps-border-hot: rgba(139, 92, 246, 0.5);
+  --ps-ink: #ffffff;
+  --ps-muted: rgba(255, 255, 255, 0.65);
+  --ps-accent: #a855f7;
+  --ps-accent-soft: rgba(168, 85, 247, 0.16);
+  --ps-accent-fg: #ffffff;
+  --ps-font-display: 'Playfair Display', Georgia, serif;
+  --ps-font-body: 'Outfit', system-ui, sans-serif;
+  --ps-font-mono: 'Space Mono', monospace;
+  --ps-radius: 18px;
+}
+
+/* Layout8 — Editorial Studio */
+.ps-root[data-ps-theme="Layout8"] {
+  --ps-bg: #f1f1f1;
+  --ps-card: #fafafa;
+  --ps-card-solid: #ffffff;
+  --ps-surface-2: rgba(20, 21, 24, 0.04);
+  --ps-border: rgba(43, 43, 43, 0.13);
+  --ps-border-hot: rgba(252, 71, 120, 0.5);
+  --ps-ink: #141518;
+  --ps-muted: #5a5a5a;
+  --ps-accent: #fc4778;
+  --ps-accent-soft: rgba(252, 71, 120, 0.11);
+  --ps-accent-fg: #ffffff;
+  --ps-font-display: 'Outfit', sans-serif;
+  --ps-font-body: 'Instrument Sans', 'Inter', sans-serif;
+  --ps-font-mono: 'Space Mono', monospace;
+  --ps-radius: 20px;
+  --ps-shadow: 0 12px 32px rgba(0, 0, 0, 0.045);
+  background-image: radial-gradient(rgba(43, 43, 43, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.ps-display {
+  font-family: var(--ps-font-display);
+}
+
+.ps-mono {
+  font-family: var(--ps-font-mono);
+}
+
+.ps-card {
+  background: var(--ps-card);
+  border: 1px solid var(--ps-border);
+  border-radius: var(--ps-radius);
+  box-shadow: var(--ps-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.ps-card:hover {
+  border-color: var(--ps-border-hot);
+  transform: translateY(-2px);
+}
+
+.ps-pill {
+  background: var(--ps-surface-2);
+  border: 1px solid var(--ps-border);
+  color: var(--ps-muted);
+  border-radius: 9999px;
+}
+
+.ps-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 1rem;
+  border-radius: 9999px;
+  background: var(--ps-accent);
+  color: var(--ps-accent-fg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: filter 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.ps-btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ps-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 9999px;
+  background: var(--ps-surface-2);
+  color: var(--ps-ink);
+  border: 1px solid var(--ps-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease;
+  cursor: pointer;
+}
+
+.ps-btn-ghost:hover {
+  border-color: var(--ps-border-hot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-card,
+  .ps-btn-primary,
+  .ps-btn-ghost {
+    transition: none !important;
+  }
+}

@@ -1,74 +1,148 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react"
-
-const getBackendUrl = () => {
-    if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
-        return "http://localhost:5000";
-    }
-    return import.meta.env.VITE_BACKEND_URL || "https://bhagwan-gire-portfolio-server.vercel.app";
-};
+import { createApi } from "@reduxjs/toolkit/query/react";
+import { createAuthBaseQuery } from "./baseQuery";
 
 export const authApi = createApi({
     reducerPath: "authApi",
-    baseQuery: fetchBaseQuery({ baseUrl: `${getBackendUrl()}/api/auth`, credentials: "include" }),
-    tagTypes: ["auth"],
-    endpoints: (builder) => {
-        return {
-            AdminLogin: builder.mutation({
-                query: authData => {
-                    return {
-                        url: "/login-admin",
-                        method: "POST",
-                        body: authData
-                    }
-                },
-                transformResponse: data => {
-                    localStorage.setItem("Admin", JSON.stringify(data.data))
-                    return data.data
-                },
-                invalidatesTags: ["auth"]
+    baseQuery: createAuthBaseQuery("/api/auth"),
+    tagTypes: ["auth", "audit"],
+    endpoints: (builder) => ({
+        AdminLogin: builder.mutation({
+            query: (authData) => ({
+                url: "/login-admin",
+                method: "POST",
+                body: authData,
             }),
+            transformResponse: (data) => {
+                localStorage.setItem("Admin", JSON.stringify(data.data));
+                if (data?.data?.token) {
+                    localStorage.setItem("AdminToken", data.data.token);
+                }
+                return data.data;
+            },
+            invalidatesTags: ["auth", "audit"],
+        }),
 
-            VoiceLoginAdmin: builder.mutation({
-                query: audioData => {
-                    const formData = new FormData();
-                    formData.append('audio', audioData);
-                    return {
-                        url: "/voice-login-admin",
-                        method: "POST",
-                        body: formData,
+        VoiceLoginAdmin: builder.mutation({
+            query: (audioData) => {
+                const formData = new FormData();
+                formData.append("audio", audioData);
+                return {
+                    url: "/voice-login-admin",
+                    method: "POST",
+                    body: formData,
+                };
+            },
+            transformResponse: (data) => {
+                if (data.success && data.data) {
+                    localStorage.setItem("Admin", JSON.stringify(data.data));
+                    if (data.data.token) {
+                        localStorage.setItem("AdminToken", data.data.token);
                     }
-                },
-                transformResponse: data => {
-                    if (data.success) {
-                        localStorage.setItem("Admin", JSON.stringify(data.data))
-                    }
-                    return data; // Return the full response for handling in the component
-                },
-                invalidatesTags: ["auth"]
+                }
+                return data;
+            },
+            invalidatesTags: ["auth", "audit"],
+        }),
+
+        AdminLogout: builder.mutation({
+            query: (authData) => ({
+                url: "/logout-admin",
+                method: "POST",
+                body: authData,
             }),
+            transformResponse: (data) => {
+                localStorage.removeItem("Admin");
+                localStorage.removeItem("AdminToken");
+                return data.result;
+            },
+            invalidatesTags: ["auth", "audit"],
+        }),
 
-            AdminLogout: builder.mutation({
-                query: authData => {
-                    return {
-                        url: "/logout-admin",
-                        method: "POST",
-                        body: authData
-                    }
-                },
-                transformResponse: data => {
-                    localStorage.removeItem("Admin")
-                    return data.result
-                },
-                invalidatesTags: ["auth"]
+        GetVoiceSecretSentence: builder.query({
+            query: () => "/voice-secret-sentence",
+            providesTags: ["auth"],
+        }),
+
+        GetProfile: builder.query({
+            query: () => "/profile",
+            transformResponse: (res) => res.data,
+            providesTags: ["auth"],
+        }),
+
+        UpdateProfile: builder.mutation({
+            query: (body) => ({
+                url: "/profile",
+                method: "PUT",
+                body,
             }),
+            transformResponse: (res) => {
+                if (res?.data) {
+                    const prev = JSON.parse(localStorage.getItem("Admin") || "{}");
+                    localStorage.setItem("Admin", JSON.stringify({ ...prev, ...res.data }));
+                }
+                return res;
+            },
+            invalidatesTags: ["auth", "audit"],
+        }),
 
-            GetVoiceSecretSentence: builder.query({
-                query: () => "/voice-secret-sentence",
-                providesTags: ["auth"]
+        ChangePassword: builder.mutation({
+            query: (body) => ({
+                url: "/change-password",
+                method: "POST",
+                body,
             }),
+            invalidatesTags: ["audit"],
+        }),
 
-        }
-    }
-})
+        GetBiometrics: builder.query({
+            query: () => "/get-biometrics",
+            providesTags: ["auth"],
+        }),
 
-export const { useAdminLoginMutation, useVoiceLoginAdminMutation, useAdminLogoutMutation, useGetVoiceSecretSentenceQuery } = authApi
+        UpdateBiometrics: builder.mutation({
+            query: ({ voiceSecretSentence, audioBlob }) => {
+                const formData = new FormData();
+                if (voiceSecretSentence) {
+                    formData.append("voiceSecretSentence", voiceSecretSentence);
+                }
+                if (audioBlob) {
+                    formData.append("audio", audioBlob, "reference.wav");
+                }
+                return {
+                    url: "/update-biometrics",
+                    method: "POST",
+                    body: formData,
+                };
+            },
+            invalidatesTags: ["auth", "audit"],
+        }),
+
+        GetActivityLogs: builder.query({
+            query: (limit = 100) => `/activity-logs?limit=${limit}`,
+            transformResponse: (res) => res.result || [],
+            providesTags: ["audit"],
+        }),
+
+        ClearActivityLogs: builder.mutation({
+            query: () => ({
+                url: "/activity-logs",
+                method: "DELETE",
+            }),
+            invalidatesTags: ["audit"],
+        }),
+    }),
+});
+
+export const {
+    useAdminLoginMutation,
+    useVoiceLoginAdminMutation,
+    useAdminLogoutMutation,
+    useGetVoiceSecretSentenceQuery,
+    useGetProfileQuery,
+    useUpdateProfileMutation,
+    useChangePasswordMutation,
+    useGetBiometricsQuery,
+    useUpdateBiometricsMutation,
+    useGetActivityLogsQuery,
+    useClearActivityLogsMutation,
+} = authApi;
