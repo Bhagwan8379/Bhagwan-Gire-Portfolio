@@ -8,6 +8,7 @@ const whatsAppLogSchema = new mongoose.Schema({
     status: { type: String, enum: ["sent", "failed"], default: "sent" },
     error: { type: String, default: "" },
     messageId: { type: String, default: "" },
+    direction: { type: String, enum: ["out", "in"], default: "out" },
 }, { timestamps: true });
 
 module.exports = mongoose.model("WhatsAppLog", whatsAppLogSchema);

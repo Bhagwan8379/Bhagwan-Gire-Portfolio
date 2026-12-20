@@ -62,23 +62,23 @@
   --ps-radius: 12px;
 }
 
-/* Layout7 — Aura Glassmorphism */
+/* Layout7 — The Ink Portfolio */
 .ps-root[data-ps-theme="Layout7"] {
-  --ps-bg: #050512;
-  --ps-card: rgba(12, 12, 26, 0.58);
-  --ps-card-solid: #0f0f24;
-  --ps-surface-2: rgba(139, 92, 246, 0.08);
-  --ps-border: rgba(255, 255, 255, 0.11);
-  --ps-border-hot: rgba(139, 92, 246, 0.5);
-  --ps-ink: #ffffff;
-  --ps-muted: rgba(255, 255, 255, 0.65);
-  --ps-accent: #a855f7;
-  --ps-accent-soft: rgba(168, 85, 247, 0.16);
+  --ps-bg: #f6f2e9;
+  --ps-card: rgba(255, 253, 248, 0.92);
+  --ps-card-solid: #fffdf8;
+  --ps-surface-2: rgba(27, 37, 96, 0.05);
+  --ps-border: rgba(22, 22, 26, 0.12);
+  --ps-border-hot: rgba(27, 37, 96, 0.45);
+  --ps-ink: #16161a;
+  --ps-muted: #6c675d;
+  --ps-accent: #1b2560;
+  --ps-accent-soft: rgba(27, 37, 96, 0.1);
   --ps-accent-fg: #ffffff;
-  --ps-font-display: 'Playfair Display', Georgia, serif;
-  --ps-font-body: 'Outfit', system-ui, sans-serif;
+  --ps-font-display: 'Instrument Serif', Georgia, serif;
+  --ps-font-body: 'Satoshi', 'Instrument Sans', system-ui, sans-serif;
   --ps-font-mono: 'Space Mono', monospace;
-  --ps-radius: 18px;
+  --ps-radius: 12px;
 }
 
 /* Layout8 — Editorial Studio */

@@ -53,6 +53,46 @@ app.use((req, res, next) => {
     next()
 })
 
+app.get("/", (req, res) => {
+    res.status(200).json({ ok: true, service: "portfolio-api", version: "2.0" })
+})
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        ok: true,
+        service: "portfolio-api",
+        version: "2.0",
+        database: mongoose.connection.readyState === 1 ? "connected" : "connecting",
+    })
+})
+
+// Ensure MongoDB is connected before handling API requests (critical for Vercel serverless cold starts)
+let mongoConnectPromise = null
+const connectDB = async () => {
+    if (mongoose.connection.readyState === 1) return mongoose.connection
+    if (!process.env.MONGO_URL) {
+        throw new Error("MONGO_URL environment variable is not configured.")
+    }
+    if (!mongoConnectPromise) {
+        mongoConnectPromise = mongoose.connect(process.env.MONGO_URL).catch((err) => {
+            mongoConnectPromise = null
+            throw err
+        })
+    }
+    await mongoConnectPromise
+    return mongoose.connection
+}
+
+app.use(async (req, res, next) => {
+    if (req.method === "OPTIONS") return next()
+    try {
+        await connectDB()
+        return next()
+    } catch (err) {
+        console.error("MongoDB connection failed:", err.message)
+        return res.status(500).json({ message: "Database connection failed" })
+    }
+})
+
 app.use("/api/portfolio", require('./routes/portfolio.routes'))
 app.use("/api/contact", require('./routes/contacts.routes'))
 app.use("/api/auth", require('./routes/auth.routes'))
@@ -307,12 +347,29 @@ const seedData = async () => {
     }
 };
 
-mongoose.connect(process.env.MONGO_URL)
-mongoose.connection.once("open", async () => {
-    console.log("MONGO CONNECTED 🥭")
-    await seedData()
-    app.listen(process.env.PORT, console.log("Server Running 🏃‍♀️"))
-})
+if (!process.env.VERCEL) {
+    connectDB()
+        .then(async () => {
+            console.log("MONGO CONNECTED 🥭")
+            await seedData()
+            const port = process.env.PORT || 5000
+            const server = app.listen(port, () => {
+                console.log(`Server Running 🏃‍♀️ on port ${port}`)
+            })
+            server.on("error", (err) => {
+                if (err.code === "EADDRINUSE") {
+                    console.error(`Port ${port} is already in use. Stop the existing Node server first before starting a new one.`)
+                    process.exit(1)
+                }
+                console.error("Server error:", err)
+                process.exit(1)
+            })
+        })
+        .catch((err) => {
+            console.error("MongoDB connection failed:", err.message)
+            process.exit(1)
+        })
+}
 
 module.exports = app
 

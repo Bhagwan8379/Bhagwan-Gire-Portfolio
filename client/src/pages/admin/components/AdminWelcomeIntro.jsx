@@ -17,10 +17,10 @@ const ACCENT_MAP = {
         seam: 'rgba(201, 168, 76, 0.55)',
     },
     Layout7: {
-        primary: '#a855f7',
-        secondary: '#f59e0b',
-        glow: 'rgba(168, 85, 247, 0.25)',
-        seam: 'rgba(168, 85, 247, 0.55)',
+        primary: '#1b2560',
+        secondary: '#ff5a36',
+        glow: 'rgba(27, 37, 96, 0.22)',
+        seam: 'rgba(27, 37, 96, 0.5)',
     },
     Layout8: {
         primary: '#fc4778',

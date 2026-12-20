@@ -1,9 +1,16 @@
+const fs = require("fs");
 const expressAsyncHandler = require("express-async-handler");
 const { checkEmpty } = require("../utils/checkEmpty");
 const cloudinary = require("../utils/cloudinary.config");
 const Projects = require("../model/Projects");
 const { upload } = require("../utils/upload");
 const { logActivity } = require("../utils/auditLogger");
+
+const safeUnlink = (p) => {
+    if (p && fs.existsSync(p)) {
+        try { fs.unlinkSync(p); } catch { /* ignore cleanup error */ }
+    }
+};
 
 const parseTechList = (technology) => {
     if (Array.isArray(technology)) {
@@ -91,6 +98,8 @@ exports.addProjects = expressAsyncHandler(async (req, res) => {
         } catch (error) {
             console.log(error);
             return res.status(500).json({ message: "Server Error", error: error.message });
+        } finally {
+            safeUnlink(req.file?.path);
         }
     });
 });
@@ -184,6 +193,8 @@ exports.updateProjects = expressAsyncHandler(async (req, res) => {
         } catch (error) {
             console.log(error);
             return res.status(500).json({ message: "Server Error", error: error.message });
+        } finally {
+            safeUnlink(req.file?.path);
         }
     });
 });

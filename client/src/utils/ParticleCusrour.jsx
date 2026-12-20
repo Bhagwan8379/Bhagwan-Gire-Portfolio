@@ -6,7 +6,7 @@ import { useSelector } from 'react-redux';
  * Theme-aware global cursor:
  * - Layout8 (Editorial Studio): disabled here (Theme8 renders its own minimal #111111 magnetic ring)
  * - Layout6 (Obsidian Codex): crisp gold hairline diamond + subtle gold dust
- * - Layout7 (Aura Glassmorphism): soft violet & warm amber aura sparks
+ * - Layout7 (Ink Portfolio): disabled here (fountain pen itself follows the pointer)
  * - Layout1 (Atelier 3D): molten vermilion-amber hardware sparks
  */
 const ParticleCursor = () => {
@@ -17,8 +17,8 @@ const ParticleCursor = () => {
   const effectiveLayout = layout || 'Layout1';
 
   useEffect(() => {
-    // Editorial Studio uses its own minimal magnetic ring cursor
-    if (effectiveLayout === 'Layout8') return undefined;
+    // Editorial Studio & Ink Portfolio render their own cursor/pen interactions
+    if (effectiveLayout === 'Layout8' || effectiveLayout === 'Layout7') return undefined;
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -43,8 +43,6 @@ const ParticleCursor = () => {
       switch (effectiveLayout) {
         case 'Layout6':
           return { hues: [42, 46], size: 2.6, count: 2, shape: 'diamond' };
-        case 'Layout7':
-          return { hues: [262, 38], size: 4.0, count: 2, shape: 'circle' };
         default:
           return { hues: [14, 34], size: 2.9, count: 2, shape: 'circle' };
       }

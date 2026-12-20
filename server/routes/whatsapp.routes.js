@@ -2,6 +2,11 @@ const router = require("express").Router();
 const ctrl = require("../controllers/whatsapp.controller");
 const { adminProtected } = require("../middleware/Protected");
 
+// Public Meta WhatsApp Cloud API webhook endpoints (verified via WHATSAPP_WEBHOOK_VERIFY_TOKEN)
+router
+    .get("/webhook", ctrl.verifyWebhook)
+    .post("/webhook", ctrl.receiveWebhook);
+
 router.use(adminProtected);
 
 router

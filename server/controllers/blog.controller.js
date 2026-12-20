@@ -1,8 +1,15 @@
+const fs = require("fs");
 const expressAsyncHandler = require("express-async-handler");
 const Blog = require("../model/Blog");
 const cloudinary = require("../utils/cloudinary.config");
 const { upload } = require("../utils/upload");
 const { logActivity } = require("../utils/auditLogger");
+
+const safeUnlink = (p) => {
+    if (p && fs.existsSync(p)) {
+        try { fs.unlinkSync(p); } catch { /* ignore cleanup error */ }
+    }
+};
 
 const makeSlug = (text) =>
     String(text || "")
@@ -74,6 +81,8 @@ exports.addBlog = expressAsyncHandler(async (req, res) => {
         } catch (error) {
             console.error(error);
             res.status(500).json({ message: "Server Error", error: error.message });
+        } finally {
+            safeUnlink(req.file?.path);
         }
     });
 });
@@ -117,6 +126,8 @@ exports.updateBlog = expressAsyncHandler(async (req, res) => {
         } catch (error) {
             console.error(error);
             res.status(500).json({ message: "Server Error", error: error.message });
+        } finally {
+            safeUnlink(req.file?.path);
         }
     });
 });

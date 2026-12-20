@@ -54,7 +54,7 @@ const CommandPalette = ({ open, onClose, isDark, setIsDark, LayoutChanage, jumpT
             },
         },
         { group: 'Theme', label: 'Theme: Obsidian Codex', run: () => { LayoutChanage?.('Layout6'); onClose(); } },
-        { group: 'Theme', label: 'Theme: Aura Glass', run: () => { LayoutChanage?.('Layout7'); onClose(); } },
+        { group: 'Theme', label: 'Theme: Ink Portfolio', run: () => { LayoutChanage?.('Layout7'); onClose(); } },
         { group: 'Theme', label: 'Theme: Editorial Studio', run: () => { LayoutChanage?.('Layout8'); onClose(); } },
     ];
 

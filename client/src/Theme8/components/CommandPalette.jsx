@@ -29,7 +29,7 @@ const SECTION_COMMANDS = [
 const THEME_COMMANDS = [
   { key: 'Layout1', label: 'Switch Theme: Professional' },
   { key: 'Layout6', label: 'Switch Theme: Obsidian Codex' },
-  { key: 'Layout7', label: 'Switch Theme: Aura Glassmorphism' },
+  { key: 'Layout7', label: 'Switch Theme: Ink Portfolio' },
   { key: 'Layout8', label: 'Switch Theme: Editorial Studio' },
 ];
 

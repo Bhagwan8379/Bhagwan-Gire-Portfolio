@@ -1,335 +1,390 @@
-import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import './Theme7.css';
+// eslint-disable-next-line no-unused-vars
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { toast } from 'sonner';
+import { useInk } from './InkContext';
+import { InkBottleProp, PenCapProp } from './InkProps';
+import { INK_COLORS, drawNibDab, getFirstName, splitHeadlineItalic } from './inkData';
 
-const HERO_SLIDES = [
-    { line1: 'CREATIVE', line2: 'DEVELOPER' },
-    { line1: 'FULL STACK', line2: 'ENGINEER' },
-    { line1: 'UI / UX', line2: 'DESIGNER' },
-    { line1: 'MOBILE APP', line2: 'DEVELOPER' }
-];
+const HeroTheme7 = () => {
+  const {
+    heroSectionRef,
+    heroGreetingRef,
+    heroCanvasRef,
+    doodleCanvasRef,
+    bottleRef,
+    heroPointerRef,
+    doodleClearRef,
+    heroDoodleHasInk,
+    setHeroDoodleHasInk,
+    clearHeroDoodle,
+    currentInk,
+    inkHex,
+    introInkHex,
+    inkIndex,
+    triggerBottleDip,
+    isDipping,
+    introDone,
+    reducedMotion,
+    portfolioData,
+  } = useInk();
 
-const HeroTheme7 = ({ isDark }) => {
-    const [scrollY, setScrollY] = useState(0);
-    const [activeDot, setActiveDot] = useState(0);
+  const { profile, features } = portfolioData;
+  const firstName = getFirstName(profile.displayName);
+  const greetingText = `hi, i'm ${firstName}`;
+  const headlineParts = splitHeadlineItalic(profile.tagline);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setActiveDot((prev) => (prev + 1) % HERO_SLIDES.length);
-        }, 5000);
-        return () => clearInterval(interval);
-    }, []);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
+  const [revealStep, setRevealStep] = useState(reducedMotion ? 5 : 0);
+  const doodleHistoryRef = useRef([]); // normalized strokes preserved across resize
+  const activeStrokeRef = useRef(null);
+  const lastDrawPtRef = useRef(null);
+  const inkHexLiveRef = useRef(inkHex);
 
-    useEffect(() => {
-        const handleScroll = () => {
-            setScrollY(window.scrollY);
-        };
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+  useEffect(() => {
+    inkHexLiveRef.current = inkHex;
+  }, [inkHex]);
 
-    const scrollToAbout = () => {
-        const el = document.getElementById('aura-about');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    const mq = window.matchMedia?.('(pointer: coarse)');
+    if (mq) {
+      setIsCoarsePointer(mq.matches);
+      const onChange = (e) => setIsCoarsePointer(e.matches);
+      mq.addEventListener?.('change', onChange);
+      return () => mq.removeEventListener?.('change', onChange);
+    }
+    return undefined;
+  }, []);
+
+  // Staggered hero fade-in (140ms apart) once pen finishes writing
+  useEffect(() => {
+    if (!introDone) return undefined;
+    if (reducedMotion) {
+      setRevealStep(5);
+      return undefined;
+    }
+    const timers = [1, 2, 3, 4].map((step) =>
+      window.setTimeout(() => setRevealStep(step), (step - 1) * 140)
+    );
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [introDone, reducedMotion]);
+
+  // Repaint preserved doodle strokes after resize
+  useEffect(() => {
+    const repaint = () => {
+      const canvas = doodleCanvasRef.current;
+      const section = heroSectionRef.current;
+      if (!canvas || !section) return;
+      const rect = section.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      doodleHistoryRef.current.forEach((stroke) => {
+        for (let i = 1; i < stroke.pts.length; i += 1) {
+          const a = { x: stroke.pts[i - 1].nx * rect.width, y: stroke.pts[i - 1].ny * rect.height };
+          const b = { x: stroke.pts[i].nx * rect.width, y: stroke.pts[i].ny * rect.height };
+          drawNibDab(ctx, a, b, stroke.color, 8);
+        }
+      });
     };
 
-    return (
-        <section
-            id="aura-hero"
-            className="relative min-h-screen w-full flex flex-col justify-center items-center overflow-hidden theme-aura select-none"
-            style={{ background: 'var(--aura-bg)' }}
+    doodleClearRef.current = () => {
+      doodleHistoryRef.current = [];
+      activeStrokeRef.current = null;
+      lastDrawPtRef.current = null;
+      repaint();
+    };
+
+    repaint();
+    window.addEventListener('resize', repaint, { passive: true });
+    return () => window.removeEventListener('resize', repaint);
+  }, [doodleCanvasRef, doodleClearRef, heroSectionRef]);
+
+  // Interactive mouse/stylus doodle handlers on hero background
+  const isInteractiveTarget = (target) =>
+    Boolean(target?.closest?.('a, button, input, textarea, select, [data-no-doodle]'));
+
+  const handlePointerEnter = (e) => {
+    if (e.pointerType === 'touch' || reducedMotion) return;
+    heroPointerRef.current.active = true;
+    heroPointerRef.current.x = e.clientX;
+    heroPointerRef.current.y = e.clientY;
+  };
+
+  const handlePointerLeave = () => {
+    heroPointerRef.current.active = false;
+    heroPointerRef.current.down = false;
+    activeStrokeRef.current = null;
+    lastDrawPtRef.current = null;
+  };
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0 || !introDone || reducedMotion) return;
+    if (isInteractiveTarget(e.target)) return;
+    const section = heroSectionRef.current;
+    const canvas = doodleCanvasRef.current;
+    if (!section || !canvas) return;
+    const rect = section.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    heroPointerRef.current.active = true;
+    heroPointerRef.current.down = true;
+    heroPointerRef.current.x = e.clientX;
+    heroPointerRef.current.y = e.clientY;
+
+    const stroke = {
+      color: inkHexLiveRef.current,
+      pts: [{ nx: x / rect.width, ny: y / rect.height }],
+    };
+    doodleHistoryRef.current.push(stroke);
+    activeStrokeRef.current = stroke;
+    lastDrawPtRef.current = { x, y };
+
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawNibDab(ctx, { x, y }, { x: x + 0.6, y: y + 0.6 }, stroke.color, 8);
+    }
+    setHeroDoodleHasInk(true);
+  };
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch' || reducedMotion) return;
+    heroPointerRef.current.active = !isInteractiveTarget(e.target);
+    heroPointerRef.current.x = e.clientX;
+    heroPointerRef.current.y = e.clientY;
+
+    if (!heroPointerRef.current.down || !activeStrokeRef.current) return;
+    const section = heroSectionRef.current;
+    const canvas = doodleCanvasRef.current;
+    if (!section || !canvas) return;
+    const rect = section.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const prev = lastDrawPtRef.current || { x, y };
+
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawNibDab(ctx, prev, { x, y }, activeStrokeRef.current.color, 8);
+    }
+    activeStrokeRef.current.pts.push({ nx: x / rect.width, ny: y / rect.height });
+    lastDrawPtRef.current = { x, y };
+  };
+
+  const handlePointerUp = () => {
+    heroPointerRef.current.down = false;
+    activeStrokeRef.current = null;
+    lastDrawPtRef.current = null;
+  };
+
+  const handleDipClick = () => {
+    if (isDipping) return;
+    const nextInk = INK_COLORS[(inkIndex + 1) % INK_COLORS.length];
+    triggerBottleDip();
+    toast.info(`Dipping in ${nextInk.name} ink...`, { duration: 1600 });
+  };
+
+  const scrollTo = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <section
+      id="ink-hero"
+      ref={heroSectionRef}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className="relative min-h-[100svh] w-full flex flex-col items-center justify-center px-5 pt-20 pb-12 sm:pb-14 select-none overflow-hidden"
+      style={{ cursor: isCoarsePointer ? 'default' : 'crosshair' }}
+    >
+      {/* Full-bleed doodle canvas behind hero copy */}
+      <canvas
+        ref={doodleCanvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+      />
+
+      {/* Matching fountain pen cap resting subtly on top-right corner of the desk paper */}
+      <div
+        aria-hidden="true"
+        className={`hidden lg:block absolute top-24 right-10 xl:right-16 w-10 pointer-events-none z-[3] transition-opacity duration-700 ${
+          introDone ? 'opacity-85' : 'opacity-0'
+        }`}
+        style={{
+          transform: 'rotate(28deg)',
+          filter: 'drop-shadow(6px 10px 10px rgba(22, 22, 26, 0.16))',
+        }}
+      >
+        <PenCapProp className="w-full h-auto" />
+      </div>
+
+      {/* Centered Hero Composition */}
+      <div className="relative z-[5] w-full max-w-5xl mx-auto flex flex-col items-center text-center pointer-events-none">
+        {/* Handwritten greeting written by the pen during intro */}
+        <p
+          ref={heroGreetingRef}
+          aria-label={greetingText}
+          className="ink-hand font-semibold mb-1 sm:mb-2 leading-none"
+          style={{
+            fontSize: 'clamp(28px, 4.2vw, 38px)',
+            color: introInkHex,
+            transform: 'rotate(-2deg)',
+            minHeight: '1.15em',
+          }}
         >
-            {/* ── PARALLAX TOPOGRAPHIC WAVE LAYERS ── */}
-            {/* Layer 1 (Back, slower scroll, dimmer glow) */}
-            <div
-                style={{
-                    position: 'absolute',
-                    bottom: '-10%',
-                    left: '-10%',
-                    width: '120%',
-                    height: '80%',
-                    transform: `translateY(${scrollY * 0.15}px)`,
-                    pointerEvents: 'none',
-                    zIndex: 2,
-                    opacity: 0.8,
-                }}
-            >
-                <svg viewBox="0 0 1440 600" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}>
-                    <path
-                        d="M0,250 C360,320 720,180 1080,240 C1260,270 1380,380 1440,420 L1440,600 L0,600 Z"
-                        fill="#050512"
-                        filter="drop-shadow(0px -8px 25px rgba(245, 158, 11, 0.08))"
-                    />
-                </svg>
-            </div>
-
-            {/* Layer 2 (Middle) */}
-            <div
-                style={{
-                    position: 'absolute',
-                    bottom: '-15%',
-                    left: '-5%',
-                    width: '110%',
-                    height: '70%',
-                    transform: `translateY(${scrollY * 0.25}px)`,
-                    pointerEvents: 'none',
-                    zIndex: 3,
-                    opacity: 0.9,
-                }}
-            >
-                <svg viewBox="0 0 1440 600" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}>
-                    <path
-                        d="M0,320 C300,260 600,380 900,310 C1140,254 1320,380 1440,450 L1440,600 L0,600 Z"
-                        fill="#03030b"
-                        filter="drop-shadow(0px -10px 30px rgba(245, 158, 11, 0.12))"
-                    />
-                </svg>
-            </div>
-
-            {/* Layer 3 (Front, faster scroll, brightest glow) */}
-            <div
-                style={{
-                    position: 'absolute',
-                    bottom: '-20%',
-                    left: '0%',
-                    width: '100%',
-                    height: '60%',
-                    transform: `translateY(${scrollY * 0.4}px)`,
-                    pointerEvents: 'none',
-                    zIndex: 4,
-                }}
-            >
-                <svg viewBox="0 0 1440 600" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}>
-                    <path
-                        d="M0,380 C400,480 800,280 1200,380 C1320,410 1400,480 1440,520 L1440,600 L0,600 Z"
-                        fill="#010105"
-                        filter="drop-shadow(0px -12px 35px rgba(245, 158, 11, 0.18))"
-                    />
-                </svg>
-            </div>
-
-
-            {/* ── FLOATING 3D GLASS CUBE ── */}
-            <div
-                className="absolute animate-float-2 pointer-events-none"
-                style={{
-                    top: '25%',
-                    right: '18%',
-                    zIndex: 5,
-                    perspective: '1000px',
-                }}
-            >
-                {/* 3D Rotating Cube Container */}
-                <div
-                    className="animate-cube-3d"
-                    style={{
-                        width: '80px',
-                        height: '80px',
-                        transformStyle: 'preserve-3d',
-                        position: 'relative',
-                    }}
+          <span className="ink-char-word" aria-hidden="true">
+            {Array.from(greetingText).map((ch, idx) =>
+              ch === ' ' ? (
+                <span key={`sp-${idx}`} className="ink-char ink-char-space">
+                  &nbsp;
+                </span>
+              ) : (
+                <span
+                  key={`g-${idx}`}
+                  className={`ink-char ${reducedMotion || introDone ? 'is-inked' : ''}`}
                 >
-                    {/* Face Styles */}
-                    {[
-                        { transform: 'rotateY(0deg) translateZ(40px)' },
-                        { transform: 'rotateY(180deg) translateZ(40px)' },
-                        { transform: 'rotateY(90deg) translateZ(40px)' },
-                        { transform: 'rotateY(-90deg) translateZ(40px)' },
-                        { transform: 'rotateX(90deg) translateZ(40px)' },
-                        { transform: 'rotateX(-90deg) translateZ(40px)' },
-                    ].map((face, index) => (
-                        <div
-                            key={index}
-                            style={{
-                                position: 'absolute',
-                                width: '100%',
-                                height: '100%',
-                                background: 'rgba(255, 255, 255, 0.05)',
-                                border: '1px solid rgba(255, 255, 255, 0.18)',
-                                backdropFilter: 'blur(8px)',
-                                WebkitBackdropFilter: 'blur(8px)',
-                                boxShadow: 'inset 0 0 10px rgba(255,255,255,0.05)',
-                                ...face,
-                            }}
-                        />
-                    ))}
-                </div>
-            </div>
+                  {ch}
+                </span>
+              )
+            )}
+          </span>
+        </p>
 
+        {/* Continuous italic-nib "portfolio" handwriting canvas */}
+        <div
+          className="relative mx-auto flex items-center justify-center my-0.5"
+          style={{
+            width: 'min(760px, 90vw)',
+            aspectRatio: '760 / 300',
+          }}
+        >
+          <canvas
+            ref={heroCanvasRef}
+            role="img"
+            aria-label="portfolio, handwritten"
+            className="w-full h-full block"
+          />
+        </div>
 
-            {/* ── FLOATING 3D GLOSSY SPHERES ── */}
-            {/* Sphere 1 (Left Top) */}
-            <div
-                className="absolute animate-float-1"
-                style={{
-                    width: '90px',
-                    height: '90px',
-                    borderRadius: '50%',
-                    top: '18%',
-                    left: '12%',
-                    zIndex: 1,
-                    background: 'radial-gradient(circle at 35% 35%, #2a2a35 0%, #080814 60%, #000000 100%)',
-                    boxShadow: 'inset -8px -8px 20px rgba(0,0,0,0.9), 10px 10px 25px rgba(0,0,0,0.6)',
-                }}
-            />
+        {/* Hero Headline in Instrument Serif (from Admin Settings tagline) */}
+        <h1
+          className={`ink-serif text-[#16161a] leading-[1.1] tracking-[-0.015em] max-w-3xl mt-2 sm:mt-3 ink-intro-item ${
+            revealStep >= 1 ? 'is-shown' : ''
+          }`}
+          style={{ fontSize: 'clamp(28px, 4.1vw, 46px)' }}
+        >
+          {headlineParts.before && `${headlineParts.before} `}
+          <em className="italic" style={{ color: inkHex }}>
+            {headlineParts.italic}
+          </em>
+        </h1>
 
-            {/* Sphere 2 (Right Center) */}
-            <div
-                className="absolute animate-float-3"
-                style={{
-                    width: '60px',
-                    height: '60px',
-                    borderRadius: '50%',
-                    top: '55%',
-                    right: '10%',
-                    zIndex: 5,
-                    background: 'radial-gradient(circle at 35% 35%, #22222d 0%, #05050f 65%, #000000 100%)',
-                    boxShadow: 'inset -6px -6px 15px rgba(0,0,0,0.9), 8px 8px 20px rgba(0,0,0,0.5)',
-                }}
-            />
+        {/* Short line under headline (from Admin Settings roleTitle + city/availability) */}
+        <p
+          className={`ink-sans text-[#6c675d] text-[15.5px] sm:text-[17px] leading-relaxed max-w-xl mt-4 ink-intro-item ${
+            revealStep >= 2 ? 'is-shown' : ''
+          }`}
+        >
+          {profile.roleTitle}
+          {profile.city ? ` · ${profile.city}` : ''}
+          {profile.availabilityText ? ` — ${profile.availabilityText}` : ''}
+        </p>
 
-            {/* Sphere 3 (Left Bottom) */}
-            <div
-                className="absolute animate-float-2"
-                style={{
-                    width: '110px',
-                    height: '110px',
-                    borderRadius: '50%',
-                    bottom: '15%',
-                    left: '15%',
-                    zIndex: 5,
-                    background: 'radial-gradient(circle at 35% 35%, #30303e 0%, #0a0a18 60%, #000000 100%)',
-                    boxShadow: 'inset -10px -10px 25px rgba(0,0,0,0.9), 12px 12px 30px rgba(0,0,0,0.6)',
-                }}
-            />
-
-            {/* Sphere 4 (Center Top Back) */}
-            <div
-                className="absolute animate-float-1"
-                style={{
-                    width: '50px',
-                    height: '50px',
-                    borderRadius: '50%',
-                    top: '12%',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    zIndex: 1,
-                    background: 'radial-gradient(circle at 35% 35%, #1c1c24 0%, #04040a 70%, #000000 100%)',
-                    boxShadow: 'inset -4px -4px 10px rgba(0,0,0,0.9), 5px 5px 15px rgba(0,0,0,0.4)',
-                }}
-            />
-
-
-            {/* ── CENTER HERO TEXTS ── */}
-            <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 max-w-5xl">
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={activeDot}
-                        className="flex flex-col items-center justify-center"
-                    >
-                        {/* Title Line 1 */}
-                        <div style={{ overflow: 'hidden' }} className="mb-2">
-                            <motion.h1
-                                initial={{ y: '110%', opacity: 0 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                exit={{ y: '-110%', opacity: 0 }}
-                                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                                className="aura-title-serif uppercase text-[clamp(48px,11vw,140px)] leading-[0.9] tracking-[0.03em]"
-                                style={{
-                                    background: 'linear-gradient(to bottom, #ffffff 40%, #888888 100%)',
-                                    WebkitBackgroundClip: 'text',
-                                    WebkitTextFillColor: 'transparent',
-                                }}
-                            >
-                                {HERO_SLIDES[activeDot].line1}
-                            </motion.h1>
-                        </div>
-
-                        {/* Title Line 2 */}
-                        <div style={{ overflow: 'hidden' }} className="mb-8">
-                            <motion.h1
-                                initial={{ y: '110%', opacity: 0 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                exit={{ y: '-110%', opacity: 0 }}
-                                transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                                className="aura-title-serif uppercase text-[clamp(48px,11vw,140px)] leading-[0.9] tracking-[0.03em]"
-                                style={{
-                                    background: 'linear-gradient(to bottom, #ffffff 40%, #888888 100%)',
-                                    WebkitBackgroundClip: 'text',
-                                    WebkitTextFillColor: 'transparent',
-                                }}
-                            >
-                                {HERO_SLIDES[activeDot].line2}
-                            </motion.h1>
-                        </div>
-                    </motion.div>
-                </AnimatePresence>
-
-                {/* Glassmorphism Button */}
-                <motion.button
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.5 }}
-                    onClick={scrollToAbout}
-                    className="shimmer-trigger relative px-8 py-3.5 rounded-full border border-white/10 hover:border-white/20 text-xs font-semibold uppercase tracking-[0.18em]"
-                    style={{
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        backdropFilter: 'blur(10px)',
-                        WebkitBackdropFilter: 'blur(10px)',
-                        color: 'white',
-                        cursor: 'pointer',
-                        overflow: 'hidden',
-                    }}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.98 }}
-                >
-                    {/* Shimmer Sweep Overlay */}
-                    <span 
-                        className="shimmer-bar absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none"
-                        style={{
-                            transform: 'translateX(-150%) skewX(-25deg)',
-                            transition: 'none'
-                        }}
-                    />
-                    Find out more
-                </motion.button>
-            </div>
-
-
-            {/* ── LEFT ROTATED VERTICAL TEXT ── */}
-            <div
-                className="absolute left-6 bottom-[12%] hidden lg:block aura-text-mono text-[9px] uppercase tracking-[0.3em] opacity-40 text-white"
-                style={{
-                    writingMode: 'vertical-rl',
-                    transform: 'rotate(180deg)',
-                }}
+        {/* Two CTA pills */}
+        <div
+          className={`flex flex-wrap items-center justify-center gap-3 mt-5 sm:mt-6 pointer-events-auto ink-intro-item ${
+            revealStep >= 3 ? 'is-shown' : ''
+          }`}
+          data-no-doodle="true"
+        >
+          {features.showProjects !== false && (
+            <button
+              type="button"
+              onClick={() => scrollTo('ink-work')}
+              className="ink-btn-primary"
             >
-                Discover — Scroll Down
-            </div>
+              See my work
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => scrollTo('ink-contact')}
+            className="ink-btn-ghost"
+          >
+            <span>Let&apos;s talk</span>
+            <ArrowUpRight size={15} />
+          </button>
+        </div>
 
+        {/* Quiet handwritten interaction hint */}
+        <p
+          className={`ink-hand text-lg sm:text-[21px] text-[#6c675d] mt-6 sm:mt-8 ink-intro-item ${
+            revealStep >= 4 ? 'is-shown' : ''
+          }`}
+        >
+          {isCoarsePointer
+            ? 'scroll down. the pen keeps writing ✎'
+            : 'psst… draw anywhere up here, then scroll. the pen keeps going ✎'}
+        </p>
+      </div>
 
-            {/* ── BOTTOM DOTS (Carousel Indicator) ── */}
-            <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-2 z-10">
-                {[0, 1, 2, 3].map((dot) => (
-                    <button
-                        key={dot}
-                        onClick={() => setActiveDot(dot)}
-                        style={{
-                            width: '6px',
-                            height: '6px',
-                            borderRadius: '50%',
-                            background: dot === activeDot ? 'var(--aura-amber)' : 'rgba(255, 255, 255, 0.2)',
-                            boxShadow: dot === activeDot ? '0 0 8px var(--aura-amber)' : 'none',
-                            transition: 'all 0.3s ease',
-                            border: 'none',
-                            cursor: 'pointer',
-                            padding: 0,
-                        }}
-                    />
-                ))}
-            </div>
-        </section>
-    );
+      {/* Clear doodle button (only shown after visitor draws; opposite corner from bottle) */}
+      {heroDoodleHasInk && !isCoarsePointer && (
+        <button
+          type="button"
+          data-no-doodle="true"
+          onClick={clearHeroDoodle}
+          className="ink-hand text-lg text-[#6c675d] hover:text-[var(--ink-color)] transition-colors bg-[#fffdf8]/95 px-3.5 py-1.5 rounded-full border border-[#16161a]/18 shadow-sm cursor-pointer absolute bottom-7 left-5 sm:bottom-9 sm:left-9 z-30"
+        >
+          clear ✕
+        </button>
+      )}
+
+      {/* Interactive Ink Bottle (dip to cycle ink colour) */}
+      <div
+        data-no-doodle="true"
+        className={`absolute bottom-5 right-4 sm:bottom-8 sm:right-9 z-20 flex items-end gap-2 ink-intro-item ${
+          revealStep >= 4 ? 'is-shown' : ''
+        }`}
+      >
+        <div className="hidden sm:flex flex-col items-end mb-6 pointer-events-none">
+          <span
+            className="ink-hand text-xl leading-none"
+            style={{ color: inkHex, transform: 'rotate(-6deg)' }}
+          >
+            dip me
+          </span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#6c675d] mt-1">
+            {currentInk.name}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          ref={bottleRef}
+          onClick={handleDipClick}
+          aria-label={`Dip pen in ink bottle to change ink colour (current: ${currentInk.name})`}
+          title={`Dip pen in bottle (${currentInk.name})`}
+          className="ink-bottle-btn w-[76px] sm:w-[94px] focus-visible:ring-2"
+        >
+          <InkBottleProp inkColor={currentInk} rippling={isDipping} className="w-full h-auto block" />
+        </button>
+      </div>
+    </section>
+  );
 };
 
 export default HeroTheme7;

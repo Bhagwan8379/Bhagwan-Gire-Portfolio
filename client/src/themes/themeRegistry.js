@@ -17,7 +17,7 @@ import ProjectsTheme6 from '../Theme6/Projects';
 import ContactTheme6 from '../Theme6/Contact';
 import FooterTheme6 from '../Theme6/Footer';
 
-// Theme 7 Components (Layout7 - Aura Glassmorphism Theme)
+// Theme 7 Components (Layout7 - The Ink Portfolio)
 import NavbarTheme7 from '../Theme7/Navbar';
 import HeroTheme7 from '../Theme7/Hero';
 import AboutTheme7 from '../Theme7/About';

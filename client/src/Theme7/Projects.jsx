@@ -1,643 +1,737 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Code, Smartphone, Layout, Cpu } from 'lucide-react';
-import { useGetAllProjectsQuery } from '../redux/api/projectsApi';
-import { useGetAllEducationQuery } from '../redux/api/educationApi';
-import './Theme7.css';
+/* eslint-disable react/prop-types */
+// eslint-disable-next-line no-unused-vars
+import React, { useState } from 'react';
+import {
+  Award,
+  Clock,
+  Download,
+  ExternalLink,
+  FileText,
+  Github,
+  GraduationCap,
+  Quote,
+  Star,
+  X,
+} from 'lucide-react';
+import { safeUrl } from '../utils/safeUrl';
+import { useInk } from './InkContext';
+import InkHeading from './InkHeading';
 
-// Fallback project details if server doesn't return list
-const FALLBACK_PROJECTS = [
-    {
-        _id: '1',
-        name: 'Aura Premium Portfolio',
-        hero: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60',
-        category: 'Premium glassmorphism',
-        desc: 'Interactive portfolio website with custom 3D visuals, frosted panels, and physics-based scroll indicators.',
-        onlineLink: '#'
-    },
-    {
-        _id: '2',
-        name: 'Glassmorphic Task Board',
-        hero: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&auto=format&fit=crop&q=60',
-        category: 'React Web Application',
-        desc: 'Collaborative task management tool utilizing real-time web sockets and styled with premium glassy overlays.',
-        onlineLink: '#'
-    },
-    {
-        _id: '3',
-        name: 'Cyberpunk E-Commerce',
-        hero: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=800&auto=format&fit=crop&q=60',
-        category: 'Full Stack Integration',
-        desc: 'Advanced digital storefront using Node.js, Express, MongoDB, and animated with Framer Motion cards.',
-        onlineLink: '#'
-    },
-    {
-        _id: '4',
-        name: 'Mobile Crypto Wallet',
-        hero: 'https://images.unsplash.com/photo-1621761191319-c6fb62004040?w=800&auto=format&fit=crop&q=60',
-        category: 'React Native / Expo',
-        desc: 'Sleek cross-platform application to monitor, trade, and send cryptocurrency assets securely.',
-        onlineLink: '#'
-    },
-    {
-        _id: '5',
-        name: 'Neural Music Player',
-        hero: 'https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?w=800&auto=format&fit=crop&q=60',
-        category: 'Web Audio API',
-        desc: 'Custom music player with real-time audio visualizer waves and responsive dashboard layers.',
-        onlineLink: '#'
-    }
-];
+const CARD_TILTS = ['-1.6deg', '1.2deg', '-0.6deg'];
+const TAPE_TILTS = ['-2.5deg', '2deg', '-1.2deg'];
+
+const SafeMarkdownContent = ({ content = '', inkHex }) => {
+  const lines = String(content).split(/\r?\n/);
+  return (
+    <div className="space-y-3 text-[15px] leading-relaxed text-[#16161a]/90">
+      {lines.map((line, i) => {
+        if (line.startsWith('### ')) {
+          return (
+            <h4 key={i} className="ink-serif text-xl font-normal pt-2">
+              {line.slice(4)}
+            </h4>
+          );
+        }
+        if (line.startsWith('## ')) {
+          return (
+            <h3 key={i} className="ink-hand text-3xl font-bold pt-2" style={{ color: inkHex }}>
+              {line.slice(3)}
+            </h3>
+          );
+        }
+        if (line.startsWith('# ')) {
+          return (
+            <h2 key={i} className="ink-serif text-3xl pt-2">
+              {line.slice(2)}
+            </h2>
+          );
+        }
+        if (line.startsWith('> ')) {
+          return (
+            <blockquote
+              key={i}
+              className="border-l-2 pl-4 italic text-[#6c675d]"
+              style={{ borderColor: inkHex }}
+            >
+              {line.slice(2)}
+            </blockquote>
+          );
+        }
+        if (line.startsWith('- ')) {
+          return (
+            <div key={i} className="flex gap-2 pl-2">
+              <span style={{ color: inkHex }}>•</span>
+              <span>{line.slice(2)}</span>
+            </div>
+          );
+        }
+        if (!line.trim()) return <div key={i} className="h-1.5" />;
+        return <p key={i}>{line}</p>;
+      })}
+    </div>
+  );
+};
 
 const ProjectsTheme7 = () => {
-    const { data: serverProjects } = useGetAllProjectsQuery();
-    const { data: serverEducation } = useGetAllEducationQuery();
-    
-    const projects = serverProjects && serverProjects.length > 0 ? serverProjects : FALLBACK_PROJECTS;
-    
-    const educationList = serverEducation && serverEducation.length > 0 ? serverEducation : [
-        {
-            degree: 'Bachelor of Computer Science',
-            stream: 'Computer Science',
-            institute: 'Dr. Babasaheb Ambedkar Marathwada University',
-            year: 'Completed',
-            desc: 'Graduated with solid concepts in algorithms, data structures, and database management.'
-        },
-        {
-            degree: 'Full Stack Internship',
-            stream: 'Matic UI',
-            institute: 'Matic UI Team',
-            year: '6 Months',
-            desc: 'Developed production-grade interfaces and designed clean modular UI components.'
-        }
-    ];
+  const { portfolioData, inkHex } = useInk();
+  const {
+    projects,
+    education,
+    certifications,
+    blogs,
+    testimonials,
+    features,
+  } = portfolioData;
 
-    // Carousel States
-    const [activeIndex, setActiveIndex] = useState(0);
-    const [timelineHeight, setTimelineHeight] = useState(0);
-    const [activeServiceNode, setActiveServiceNode] = useState(0);
+  const [activeBlog, setActiveBlog] = useState(null);
+  const [activeCert, setActiveCert] = useState(null);
 
-    const servicesRef = useRef(null);
+  const hasMoreSections =
+    (features.showEducation !== false && education.length > 0) ||
+    certifications.length > 0 ||
+    (features.showBlog !== false && blogs.length > 0) ||
+    (features.showTestimonials !== false && testimonials.length > 0);
 
-    const handleNext = () => {
-        setActiveIndex((prev) => (prev + 1) % projects.length);
-    };
+  return (
+    <>
+      {/* ── SELECTED WORK (Taped Polaroid project cards from Admin DB) ── */}
+      {features.showProjects !== false && (
+        <section
+          id="ink-work"
+          className="relative py-[100px] sm:py-[140px] lg:py-[160px] px-5 sm:px-8"
+        >
+          <div className="max-w-6xl mx-auto">
+            <div className="max-w-3xl mb-14 sm:mb-20">
+              <p
+                className="ink-kicker mb-4 ink-fade-with-heading"
+                data-ink-fade-target="work"
+              >
+                SELECTED WORK
+              </p>
+              <InkHeading
+                as="h2"
+                pieceId="work-heading"
+                fadeGroup="work"
+                underline={true}
+                text="Things I've made."
+                className="ink-hand font-bold leading-[1.06]"
+                style={{
+                  fontSize: 'clamp(42px, 6.2vw, 66px)',
+                  color: inkHex,
+                }}
+              />
+            </div>
 
-    const handlePrev = () => {
-        setActiveIndex((prev) => (prev - 1 + projects.length) % projects.length);
-    };
+            {projects.length === 0 ? (
+              <div
+                className="ink-note-card p-8 max-w-lg text-center mx-auto ink-fade-with-heading"
+                data-ink-fade-target="work"
+              >
+                <p className="ink-hand text-3xl" style={{ color: inkHex }}>
+                  Fresh pages ready.
+                </p>
+                <p className="text-sm text-[#6c675d] mt-2">
+                  Published projects added in the Admin Panel will appear right here.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-14">
+                {projects.map((proj, idx) => {
+                  const liveHref = safeUrl(proj.onlineLink);
+                  const gitHref = safeUrl(proj.githubLink);
+                  const imgSrc = safeUrl(proj.hero);
+                  const tilt = CARD_TILTS[idx % CARD_TILTS.length];
+                  const tapeTilt = TAPE_TILTS[idx % TAPE_TILTS.length];
 
-    // Scroll drawing timeline handler
-    useEffect(() => {
-        const handleScroll = () => {
-            if (!servicesRef.current) return;
-            const rect = servicesRef.current.getBoundingClientRect();
-            const viewHeight = window.innerHeight;
-            
-            // Calculate how much of the services section has scrolled through viewport
-            const sectionTop = rect.top;
-            const sectionHeight = rect.height;
-            
-            // Calculate percentage from 0% (enters bottom of screen) to 100% (leaves top)
-            let percent = ((viewHeight - sectionTop) / (sectionHeight + viewHeight)) * 100;
-            percent = Math.max(0, Math.min(100, percent));
-            setTimelineHeight(percent);
-
-            // Determine active node based on percent scroll
-            if (percent < 30) {
-                setActiveServiceNode(0);
-            } else if (percent < 60) {
-                setActiveServiceNode(1);
-            } else if (percent < 90) {
-                setActiveServiceNode(2);
-            } else {
-                setActiveServiceNode(3);
-            }
-        };
-
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
-
-    const openProject = (link) => {
-        if (link && link !== '#') {
-            window.open(link, '_blank', 'noopener,noreferrer');
-        }
-    };
-
-    return (
-        <div style={{ background: 'var(--aura-bg)' }} className="relative text-white">
-            {/* ── SECTION 4: PROJECTS (3D perspective carousel) ── */}
-            <section
-                id="aura-projects"
-                className="py-24 px-6 md:px-12 max-w-6xl mx-auto overflow-hidden theme-aura relative"
-            >
-                {/* Header */}
-                <div className="text-center mb-16">
-                    <h2 className="aura-title-serif text-3xl md:text-5xl">Projects</h2>
-                </div>
-
-                {/* 3D perspective container */}
-                <div 
-                    className="relative w-full h-[400px] md:h-[450px] flex items-center justify-center"
-                    style={{ perspective: '1200px' }}
-                >
-                    <div className="relative w-[280px] md:w-[350px] h-[320px] md:h-[380px] flex items-center justify-center transform-style-preserve-3d">
-                        {projects.map((proj, idx) => {
-                            // Calculate relative position offset
-                            let offset = idx - activeIndex;
-                            // Handle circular wrap-around
-                            if (offset < -Math.floor(projects.length / 2)) {
-                                offset += projects.length;
-                            } else if (offset > Math.floor(projects.length / 2)) {
-                                offset -= projects.length;
-                            }
-
-                            const isActive = offset === 0;
-                            const isLeft = offset === -1;
-                            const isRight = offset === 1;
-                            const isFarLeft = offset < -1;
-                            const isFarRight = offset > 1;
-
-                            let transform = 'translate3d(0, 0, 0) scale(0.6)';
-                            let opacity = 0;
-                            let zIndex = 0;
-
-                            if (isActive) {
-                                transform = 'translate3d(0, 0, 80px) scale(1.1)';
-                                opacity = 1;
-                                zIndex = 10;
-                            } else if (isLeft) {
-                                transform = 'translate3d(-110%, 0, -60px) rotateY(15deg) scale(0.9)';
-                                opacity = 0.55;
-                                zIndex = 5;
-                            } else if (isRight) {
-                                transform = 'translate3d(110%, 0, -60px) rotateY(-15deg) scale(0.9)';
-                                opacity = 0.55;
-                                zIndex = 5;
-                            } else if (isFarLeft) {
-                                transform = 'translate3d(-180%, 0, -120px) rotateY(25deg) scale(0.75)';
-                                opacity = 0.15;
-                                zIndex = 1;
-                            } else if (isFarRight) {
-                                transform = 'translate3d(180%, 0, -120px) rotateY(-25deg) scale(0.75)';
-                                opacity = 0.15;
-                                zIndex = 1;
-                            }
-
-                            return (
-                                <div
-                                    key={proj._id || idx}
-                                    style={{
-                                        position: 'absolute',
-                                        width: '100%',
-                                        height: '100%',
-                                        transform,
-                                        opacity,
-                                        zIndex,
-                                        transition: 'transform 0.8s var(--aura-ease-expo), opacity 0.8s var(--aura-ease-expo)',
-                                        cursor: isActive ? 'pointer' : 'default',
-                                    }}
-                                    className="rounded-2xl aura-glass border border-white/5 overflow-hidden flex flex-col justify-between"
-                                    onClick={() => isActive && openProject(proj.onlineLink)}
-                                >
-                                    {/* Project Image */}
-                                    <div className="relative w-full h-[60%] overflow-hidden bg-black/40">
-                                        <img
-                                            src={proj.hero}
-                                            alt={proj.name}
-                                            className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-                                        />
-                                        <div className="absolute top-3 left-3 bg-white/10 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[9px] uppercase tracking-wider">
-                                            {proj.category || 'Premium Glassmorphism'}
-                                        </div>
-                                    </div>
-
-                                    {/* Project Meta */}
-                                    <div className="p-5 flex flex-col justify-between flex-grow">
-                                        <div>
-                                            <h3 className="text-white font-semibold text-base md:text-lg mb-1 leading-tight">
-                                                {proj.name}
-                                            </h3>
-                                            <p className="text-white/40 text-[11px] md:text-[12px] font-light line-clamp-2 leading-relaxed">
-                                                {proj.desc}
-                                            </p>
-                                        </div>
-
-                                        <div className="flex justify-end mt-2">
-                                            <button
-                                                style={{
-                                                    width: '28px',
-                                                    height: '28px',
-                                                    borderRadius: '50%',
-                                                    background: 'rgba(255, 255, 255, 0.05)',
-                                                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    color: 'white',
-                                                    cursor: 'pointer',
-                                                }}
-                                            >
-                                                →
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    {/* Navigation Arrows */}
-                    <button
-                        onClick={handlePrev}
-                        style={{
-                            position: 'absolute',
-                            left: '5%',
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(255,255,255,0.06)',
-                            borderRadius: '50%',
-                            width: '44px',
-                            height: '44px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'white',
-                            cursor: 'pointer',
-                            zIndex: 20
-                        }}
-                        className="hover:bg-white/10 hover:border-white/20"
+                  return (
+                    <article
+                      key={proj._id || `${proj.name}-${idx}`}
+                      data-ink-card="true"
+                      className="ink-project-card flex flex-col"
+                      style={{
+                        '--card-tilt': tilt,
+                        '--tape-tilt': tapeTilt,
+                      }}
                     >
-                        <ArrowLeft size={16} />
-                    </button>
-                    <button
-                        onClick={handleNext}
-                        style={{
-                            position: 'absolute',
-                            right: '5%',
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(255,255,255,0.06)',
-                            borderRadius: '50%',
-                            width: '44px',
-                            height: '44px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'white',
-                            cursor: 'pointer',
-                            zIndex: 20
+                      {/* Masking tape strip */}
+                      <span className="ink-tape" aria-hidden="true" />
+
+                      {/* Pen checkmark anchor above top-right corner */}
+                      <span
+                        data-ink-piece="tick"
+                        data-ink-id={`proj-tick-${idx}`}
+                        aria-hidden="true"
+                        className="absolute -top-8 right-2 w-6 h-6 pointer-events-none"
+                      />
+
+                      {/* Photo frame */}
+                      <a
+                        href={liveHref || gitHref || '#'}
+                        target={liveHref || gitHref ? '_blank' : undefined}
+                        rel={liveHref || gitHref ? 'noopener noreferrer' : undefined}
+                        onClick={(e) => {
+                          if (!liveHref && !gitHref) e.preventDefault();
                         }}
-                        className="hover:bg-white/10 hover:border-white/20"
-                    >
-                        <ArrowRight size={16} />
-                    </button>
-                </div>
+                        className="block w-full aspect-[16/10] bg-[#ede7d9] overflow-hidden rounded-[2px] relative group"
+                      >
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={proj.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center ink-hand text-2xl text-[#6c675d]">
+                            {proj.name}
+                          </div>
+                        )}
+                        {proj.category && (
+                          <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#fffdf8]/90 text-[10px] font-bold uppercase tracking-[0.12em] text-[#16161a]">
+                            {proj.category}
+                          </span>
+                        )}
+                      </a>
 
-                {/* Bottom indicators */}
-                <div className="flex justify-center gap-2 mt-8">
-                    {projects.slice(0, 5).map((_, dotIdx) => (
-                        <button
-                            key={dotIdx}
-                            onClick={() => setActiveIndex(dotIdx)}
-                            style={{
-                                width: '6px',
-                                height: '6px',
-                                borderRadius: '50%',
-                                background: dotIdx === activeIndex % 5 ? 'var(--aura-purple)' : 'rgba(255, 255, 255, 0.2)',
-                                boxShadow: dotIdx === activeIndex % 5 ? '0 0 8px var(--aura-purple)' : 'none',
-                                transition: 'all 0.3s ease',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: 0,
-                            }}
-                        />
-                    ))}
-                </div>
-            </section>
-
-
-            {/* ── SECTION 5: EXPERIENCE ── */}
-            <section
-                id="aura-experience"
-                className="py-24 px-6 md:px-12 max-w-6xl mx-auto overflow-hidden theme-aura relative"
-            >
-                {/* Visual grid connecting line */}
-                <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
-
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-                    {/* Left Column (Details) */}
-                    <div className="md:col-span-6 relative flex flex-col gap-6">
-                        {/* Faded Ghosted background text */}
-                        <div
-                            style={{
-                                position: 'absolute',
-                                top: '-20px',
-                                left: '-20px',
-                                fontFamily: 'var(--aura-font-display)',
-                                fontSize: 'clamp(80px, 15vw, 150px)',
-                                fontWeight: 700,
-                                color: 'rgba(255,255,255,0.02)',
-                                pointerEvents: 'none',
-                                lineHeight: 1,
-                                select: 'none',
-                                zIndex: 0
-                            }}
-                            className="hidden lg:block uppercase"
-                        >
-                            Designer
-                        </div>
-
-                        <div className="relative z-10">
-                            <h2 className="aura-title-serif text-3xl md:text-5xl text-white mb-6">Experience</h2>
-                            <p className="text-white/60 leading-relaxed text-sm md:text-base font-light mb-4">
-                                I completed a 6-month internship at Matic UI as a Full Stack Developer. During this period, I worked closely with senior architects to develop scalable web dashboards, optimize application performance, and implement smooth UI animations.
-                            </p>
-                            <p className="text-white/60 leading-relaxed text-sm md:text-base font-light mb-6">
-                                I specialize in building pixel-perfect responsive layouts with modern CSS paradigms, robust Node/Express servers, and hybrid mobile applications using React Native.
-                            </p>
-                            <button
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: 'var(--aura-purple)',
-                                    fontSize: '13px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '8px',
-                                    padding: 0,
-                                    transition: 'gap 0.3s'
-                                }}
-                                className="hover:gap-3"
-                                onClick={() => {
-                                    const el = document.getElementById('aura-services');
-                                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                }}
+                      {/* Caption under photo */}
+                      <div className="pt-4 px-1 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h3
+                              className="ink-hand text-[28px] font-bold leading-[1.05]"
+                              style={{ color: inkHex }}
                             >
-                                Learn More →
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Right Column (Horizontal work experience carousel) */}
-                    <div className="md:col-span-6 flex flex-col gap-6 overflow-hidden">
-                        <div className="flex gap-4 overflow-x-auto pb-4 aura-hide-scrollbar snap-x">
-                            {[
-                                {
-                                    title: 'Full Stack Developer',
-                                    company: 'Matic UI (Internship)',
-                                    period: '6 Months',
-                                    desc: 'Collaborated on user interface components, REST API setups, and database integration.'
-                                },
-                                {
-                                    title: 'UI Designer & Developer',
-                                    company: 'Freelance Portfolio Projects',
-                                    period: 'Ongoing',
-                                    desc: 'Designed high-fidelity mockups and developed robust portfolio pages for creative clients.'
-                                },
-                                {
-                                    title: 'Application Lead',
-                                    company: 'BAMU Academic Projects',
-                                    period: 'Academic',
-                                    desc: 'Managed system configurations, database designs, and built mobile frontends.'
-                                }
-                            ].map((job, idx) => (
-                                <div
-                                    key={idx}
-                                    className="shrink-0 w-[270px] md:w-[320px] rounded-2xl overflow-hidden border border-white/5 snap-start"
-                                    style={{
-                                        background: 'rgba(255, 255, 255, 0.02)',
-                                        backdropFilter: 'blur(10px)',
-                                        WebkitBackdropFilter: 'blur(10px)'
-                                    }}
+                              {proj.name}
+                            </h3>
+                            <div className="flex items-center gap-1.5 pt-1 shrink-0">
+                              {gitHref && (
+                                <a
+                                  href={gitHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`${proj.name} source code`}
+                                  className="p-1.5 rounded-full text-[#6c675d] hover:text-[var(--ink-color)] transition-colors"
                                 >
-                                    <div className="h-[100px] overflow-hidden bg-gradient-to-tr from-purple-950/20 to-indigo-950/20 flex items-center justify-center p-4">
-                                        <span className="font-mono text-xs uppercase tracking-widest text-amber-400">
-                                            {job.period}
-                                        </span>
-                                    </div>
-                                    <div className="p-5 flex flex-col gap-2">
-                                        <div>
-                                            <h3 className="text-white font-medium text-sm md:text-base leading-tight">
-                                                {job.title}
-                                            </h3>
-                                            <span style={{ color: 'var(--aura-purple)' }} className="text-[10px] uppercase font-mono tracking-wider">
-                                                {job.company}
-                                            </span>
-                                        </div>
-                                        <p className="text-white/40 text-[11px] md:text-[12px] font-light leading-relaxed">
-                                            {job.desc}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-
-            {/* ── SECTION 5.5: EDUCATION ── */}
-            <section
-                id="aura-education"
-                className="py-24 px-6 md:px-12 max-w-6xl mx-auto overflow-hidden theme-aura relative"
-            >
-                <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-                    {/* Left Column (Details) */}
-                    <div className="md:col-span-4 flex flex-col gap-4">
-                        <h2 className="aura-title-serif text-3xl md:text-5xl text-white">Education</h2>
-                        <p className="text-white/40 text-xs md:text-sm font-light leading-relaxed">
-                            Academic milestones and educational achievements that laid the technical foundation.
-                        </p>
-                    </div>
-
-                    {/* Right Column (timeline cards) */}
-                    <div className="md:col-span-8 flex flex-col gap-6">
-                        {educationList.map((edu, idx) => (
-                            <div
-                                key={idx}
-                                className="p-6 rounded-2xl border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                                style={{
-                                    background: 'rgba(255, 255, 255, 0.02)',
-                                    backdropFilter: 'blur(10px)',
-                                    WebkitBackdropFilter: 'blur(10px)'
-                                }}
-                            >
-                                <div>
-                                    <span style={{ color: 'var(--aura-purple)' }} className="text-[10px] uppercase font-mono tracking-wider block mb-1">
-                                        {edu.year}
-                                    </span>
-                                    <h3 className="text-white font-semibold text-base md:text-lg">
-                                        {edu.degree}
-                                    </h3>
-                                    <p className="text-white/60 text-xs font-light mt-1">
-                                        {edu.stream || 'Academic Program'}
-                                    </p>
-                                </div>
-                                <div className="text-right md:self-center">
-                                    <span className="text-white/45 text-xs font-mono uppercase tracking-wider block">
-                                        {edu.institute}
-                                    </span>
-                                </div>
+                                  <Github size={15} />
+                                </a>
+                              )}
+                              {liveHref && (
+                                <a
+                                  href={liveHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Open ${proj.name}`}
+                                  className="p-1.5 rounded-full text-[#6c675d] hover:text-[var(--ink-color)] transition-colors"
+                                >
+                                  <ExternalLink size={15} />
+                                </a>
+                              )}
                             </div>
-                        ))}
+                          </div>
+                          {proj.desc && (
+                            <p className="text-[13.5px] leading-relaxed text-[#6c675d] mt-1.5 line-clamp-2">
+                              {proj.desc}
+                            </p>
+                          )}
+                        </div>
+
+                        {Array.isArray(proj.technology) && proj.technology.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {proj.technology.slice(0, 4).map((t, ti) => (
+                              <span
+                                key={ti}
+                                className="px-2 py-0.5 rounded-full border border-[#16161a]/12 text-[10.5px] text-[#6c675d]"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ── ADDITIONAL ADMIN SECTIONS (Education, Certifications, Writing, Testimonials) ── */}
+      {hasMoreSections && (
+        <div id="ink-more" className="space-y-[110px] sm:space-y-[140px] py-[40px] px-5 sm:px-8">
+          {/* Education */}
+          {features.showEducation !== false && education.length > 0 && (
+            <section className="max-w-5xl mx-auto">
+              <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+                <div>
+                  <p
+                    className="ink-kicker mb-3 ink-fade-with-heading"
+                    data-ink-fade-target="edu"
+                  >
+                    ACADEMIC BACKGROUND
+                  </p>
+                  <InkHeading
+                    as="h2"
+                    pieceId="edu-heading"
+                    fadeGroup="edu"
+                    text="Education."
+                    className="ink-hand font-bold leading-[1.06]"
+                    style={{ fontSize: 'clamp(38px, 5.4vw, 56px)', color: inkHex }}
+                  />
+                </div>
+                <div
+                  data-ink-piece="icon"
+                  data-ink-id="edu-icon"
+                  data-ink-icon="degree"
+                  aria-hidden="true"
+                  className="w-[112px] h-[96px] shrink-0 hidden sm:block"
+                />
+              </div>
+
+              <div
+                className="grid grid-cols-1 md:grid-cols-2 gap-6 ink-fade-with-heading"
+                data-ink-fade-target="edu"
+              >
+                {education.map((edu, idx) => (
+                  <article key={edu._id || idx} className="ink-note-card p-6 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span
+                        className="font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5"
+                        style={{ color: inkHex }}
+                      >
+                        <GraduationCap size={14} />
+                        {edu.year}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {edu.grade && (
+                          <span className="px-2.5 py-0.5 rounded-full border border-[#16161a]/15 text-[11px] font-medium">
+                            {edu.grade}
+                          </span>
+                        )}
+                        {edu.status && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#16161a]/5 text-[11px] text-[#6c675d]">
+                            {edu.status}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                </div>
+                    <h3 className="ink-serif text-2xl text-[#16161a] leading-snug">
+                      {edu.degree}
+                    </h3>
+                    {edu.stream && <p className="text-sm font-medium text-[#16161a]">{edu.stream}</p>}
+                    <p className="text-xs text-[#6c675d]">
+                      {edu.institute}
+                      {edu.college && edu.college !== edu.institute ? ` · ${edu.college}` : ''}
+                      {edu.location ? ` · ${edu.location}` : ''}
+                    </p>
+                    {edu.description && (
+                      <p className="text-xs leading-relaxed text-[#6c675d] pt-1">
+                        {edu.description}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
             </section>
+          )}
 
-
-            {/* ── SECTION 6: SERVICES ── */}
-            <section
-                id="aura-services"
-                ref={servicesRef}
-                className="py-24 px-6 md:px-12 max-w-6xl mx-auto overflow-hidden theme-aura"
-            >
-                {/* Header */}
-                <div className="text-center mb-20">
-                    <h2 className="aura-title-serif text-3xl md:text-5xl text-white">Services</h2>
+          {/* Certifications */}
+          {certifications.length > 0 && (
+            <section className="max-w-6xl mx-auto">
+              <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+                <div>
+                  <p
+                    className="ink-kicker mb-3 ink-fade-with-heading"
+                    data-ink-fade-target="cert"
+                  >
+                    VERIFIED CREDENTIALS
+                  </p>
+                  <InkHeading
+                    as="h2"
+                    pieceId="cert-heading"
+                    fadeGroup="cert"
+                    text="Certifications."
+                    className="ink-hand font-bold leading-[1.06]"
+                    style={{ fontSize: 'clamp(38px, 5.4vw, 56px)', color: inkHex }}
+                  />
                 </div>
+                <div
+                  data-ink-piece="icon"
+                  data-ink-id="cert-icon"
+                  data-ink-icon="award"
+                  aria-hidden="true"
+                  className="w-[105px] h-[90px] shrink-0 hidden sm:block"
+                />
+              </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
-                    {/* Left Column: Vertical Timeline */}
-                    <div className="lg:col-span-5 flex gap-6 relative">
-                        {/* Vertical line drawing container */}
-                        <div
-                            style={{
-                                width: '2px',
-                                background: 'rgba(255,255,255,0.05)',
-                                position: 'relative',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center'
-                            }}
-                            className="shrink-0 h-[380px]"
-                        >
-                            {/* Running scroll-height line */}
-                            <div
-                                style={{
-                                    position: 'absolute',
-                                    top: 0,
-                                    width: '100%',
-                                    background: 'var(--aura-amber)',
-                                    height: `${timelineHeight}%`,
-                                    transition: 'height 0.1s ease-out',
-                                }}
+              <div
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ink-fade-with-heading"
+                data-ink-fade-target="cert"
+              >
+                {certifications.map((cert, idx) => {
+                  const verifyHref = safeUrl(cert.credentialUrl);
+                  const fileHref = safeUrl(cert.certificateFileUrl);
+                  const badgeSrc = safeUrl(cert.badgeImage);
+                  return (
+                    <article
+                      key={cert._id || idx}
+                      className="ink-note-card p-6 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-3">
+                          {badgeSrc ? (
+                            <img
+                              src={badgeSrc}
+                              alt={cert.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-11 h-11 rounded-lg object-cover border border-[#16161a]/12 shrink-0"
                             />
-
-                            {/* Node Markers */}
-                            {[0, 1, 2, 3].map((nodeIdx) => {
-                                const isActive = activeServiceNode === nodeIdx;
-                                return (
-                                    <div
-                                        key={nodeIdx}
-                                        style={{
-                                            position: 'absolute',
-                                            top: `${nodeIdx * 30}%`,
-                                            width: '14px',
-                                            height: '14px',
-                                            borderRadius: '50%',
-                                            background: isActive ? 'var(--aura-amber)' : 'rgba(255, 255, 255, 0.15)',
-                                            border: '3px solid #050512',
-                                            zIndex: 2,
-                                            transition: 'all 0.3s'
-                                        }}
-                                        className={isActive ? 'animate-pulse-glow' : ''}
-                                    />
-                                );
-                            })}
-                        </div>
-
-                        {/* Nodes Details List */}
-                        <div className="flex flex-col justify-between h-[380px] py-1">
-                            {[
-                                { title: 'Web Development', desc: 'Crafting ultra-responsive interactive portfolio structures.' },
-                                { title: 'Mobile Applications', desc: 'Creating mobile environments with React Native framework.' },
-                                { title: 'Custom API Design', desc: 'Developing solid databases and secure REST infrastructures.' },
-                                { title: 'UX Animation Solutions', desc: 'Designing immersive interactive experiences and 3D mockups.' }
-                            ].map((service, idx) => {
-                                const isActive = activeServiceNode === idx;
-                                return (
-                                    <div
-                                        key={idx}
-                                        style={{
-                                            opacity: isActive ? 1 : 0.4,
-                                            transform: `translateX(${isActive ? '10px' : '0px'})`,
-                                            transition: 'all 0.4s ease'
-                                        }}
-                                        className="flex flex-col justify-center"
-                                    >
-                                        <h4 className="text-white font-medium text-sm md:text-base mb-1">{service.title}</h4>
-                                        <p className="text-white/50 text-[11px] md:text-[12px] font-light max-w-xs">{service.desc}</p>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Right Column: Grid Layout */}
-                    <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {[
-                            {
-                                name: 'Application Coding',
-                                category: 'React & Frameworks',
-                                desc: 'Delivering pixel-perfect coding interfaces utilizing clean components.',
-                                icon: <Code size={20} color="var(--aura-purple)" />
-                            },
-                            {
-                                name: 'Mobile Architecture',
-                                category: 'Expo & Native Paper',
-                                desc: 'Building dynamic and fast android and iOS platforms.',
-                                icon: <Smartphone size={20} color="var(--aura-indigo)" />
-                            },
-                            {
-                                name: 'Interface Modeling',
-                                category: 'Modern UX & Layouts',
-                                desc: 'Delivering polished styling sheets, responsive maps, and interactive glass.',
-                                icon: <Layout size={20} color="var(--aura-amber)" />
-                            },
-                            {
-                                name: 'Database Management',
-                                category: 'MongoDB & PostgreSQL',
-                                desc: 'Optimizing schemas for high performance and clean operations.',
-                                icon: <Cpu size={20} color="var(--aura-purple)" />
-                            }
-                        ].map((card, idx) => (
-                            <motion.div
-                                key={idx}
-                                initial={{ opacity: 0, x: 50 }}
-                                whileInView={{ opacity: 1, x: 0 }}
-                                viewport={{ once: true, amount: 0.2 }}
-                                transition={{ duration: 0.6, delay: idx * 0.15, ease: 'easeOut' }}
-                                className="p-6 rounded-2xl border border-white/5 relative flex flex-col justify-between select-none"
-                                style={{
-                                    background: 'rgba(255, 255, 255, 0.02)',
-                                    backdropFilter: 'blur(12px)',
-                                    WebkitBackdropFilter: 'blur(12px)'
-                                }}
+                          ) : (
+                            <div
+                              className="w-11 h-11 rounded-lg flex items-center justify-center border border-[#16161a]/12 shrink-0"
+                              style={{ color: inkHex }}
                             >
-                                <div>
-                                    <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-5">
-                                        {card.icon}
-                                    </div>
-                                    <span className="text-[10px] uppercase font-mono tracking-wider text-white/40 block mb-2">
-                                        {card.category}
-                                    </span>
-                                    <h3 className="text-white font-semibold text-base mb-2">
-                                        {card.name}
-                                    </h3>
-                                    <p className="text-white/50 text-[12px] font-light leading-relaxed">
-                                        {card.desc}
-                                    </p>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
-                </div>
+                              <Award size={20} />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6c675d]">
+                              {cert.category || 'Credential'}
+                            </span>
+                            <h3 className="ink-serif text-xl leading-snug text-[#16161a] line-clamp-2">
+                              {cert.title}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="text-xs text-[#6c675d] space-y-1">
+                          <div className="font-semibold text-[#16161a]">{cert.issuer}</div>
+                          <div>
+                            Issued {cert.issueDate}
+                            {cert.expiryDate ? ` · ${cert.expiryDate}` : ''}
+                          </div>
+                          {cert.credentialId && (
+                            <div className="truncate opacity-80">ID: {cert.credentialId}</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {(fileHref || verifyHref) && (
+                        <div className="flex flex-wrap gap-2 pt-3 border-t border-[#16161a]/10">
+                          {fileHref && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveCert({ ...cert, safeFileUrl: fileHref })}
+                              className="ink-btn-primary !py-2 !px-3.5 !text-xs"
+                            >
+                              <FileText size={12} />
+                              <span>View</span>
+                            </button>
+                          )}
+                          {verifyHref && (
+                            <a
+                              href={verifyHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ink-btn-ghost !py-2 !px-3.5 !text-xs"
+                            >
+                              <span>Verify</span>
+                              <ExternalLink size={12} />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
             </section>
+          )}
+
+          {/* Published Blogs / Writing */}
+          {features.showBlog !== false && blogs.length > 0 && (
+            <section className="max-w-6xl mx-auto">
+              <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+                <div>
+                  <p
+                    className="ink-kicker mb-3 ink-fade-with-heading"
+                    data-ink-fade-target="blog"
+                  >
+                    ARTICLES &amp; NOTES
+                  </p>
+                  <InkHeading
+                    as="h2"
+                    pieceId="blog-heading"
+                    fadeGroup="blog"
+                    text="Notes & writing."
+                    className="ink-hand font-bold leading-[1.06]"
+                    style={{ fontSize: 'clamp(38px, 5.4vw, 56px)', color: inkHex }}
+                  />
+                </div>
+                <div
+                  data-ink-piece="icon"
+                  data-ink-id="blog-icon"
+                  data-ink-icon="article"
+                  aria-hidden="true"
+                  className="w-[105px] h-[90px] shrink-0 hidden sm:block"
+                />
+              </div>
+
+              <div
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ink-fade-with-heading"
+                data-ink-fade-target="blog"
+              >
+                {blogs.map((blog, idx) => {
+                  const coverSrc = safeUrl(blog.coverImage);
+                  return (
+                    <article
+                      key={blog._id || idx}
+                      onClick={() => setActiveBlog(blog)}
+                      className="ink-note-card overflow-hidden flex flex-col justify-between cursor-pointer"
+                    >
+                      <div>
+                        {coverSrc && (
+                          <img
+                            src={coverSrc}
+                            alt={blog.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-44 object-cover border-b border-[#16161a]/10"
+                          />
+                        )}
+                        <div className="p-6 space-y-2.5">
+                          <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6c675d]">
+                            <span style={{ color: inkHex }}>{blog.category || 'Note'}</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock size={11} /> {blog.readTime || 2} min read
+                            </span>
+                          </div>
+                          <h3 className="ink-serif text-2xl leading-snug text-[#16161a]">
+                            {blog.title}
+                          </h3>
+                          {blog.excerpt && (
+                            <p className="text-sm text-[#6c675d] leading-relaxed line-clamp-3">
+                              {blog.excerpt}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="px-6 pb-5 flex items-center justify-between">
+                        <div className="flex flex-wrap gap-1.5">
+                          {(blog.tags || []).slice(0, 2).map((t, ti) => (
+                            <span
+                              key={ti}
+                              className="px-2 py-0.5 rounded-full border border-[#16161a]/12 text-[10px] text-[#6c675d]"
+                            >
+                              #{t}
+                            </span>
+                          ))}
+                        </div>
+                        <span className="ink-hand text-xl font-bold" style={{ color: inkHex }}>
+                          read →
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Testimonials */}
+          {features.showTestimonials !== false && testimonials.length > 0 && (
+            <section className="max-w-5xl mx-auto">
+              <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+                <div>
+                  <p
+                    className="ink-kicker mb-3 ink-fade-with-heading"
+                    data-ink-fade-target="testi"
+                  >
+                    TESTIMONIALS
+                  </p>
+                  <InkHeading
+                    as="h2"
+                    pieceId="testi-heading"
+                    fadeGroup="testi"
+                    text="Kind words."
+                    className="ink-hand font-bold leading-[1.06]"
+                    style={{ fontSize: 'clamp(38px, 5.4vw, 56px)', color: inkHex }}
+                  />
+                </div>
+                <div
+                  data-ink-piece="icon"
+                  data-ink-id="testi-icon"
+                  data-ink-icon="quote"
+                  aria-hidden="true"
+                  className="w-[105px] h-[90px] shrink-0 hidden sm:block"
+                />
+              </div>
+
+              <div
+                className="grid grid-cols-1 md:grid-cols-2 gap-6 ink-fade-with-heading"
+                data-ink-fade-target="testi"
+              >
+                {testimonials.map((item, idx) => (
+                  <article key={item._id || idx} className="ink-note-card p-6 sm:p-7 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: 5 }, (_, i) => (
+                          <Star
+                            key={i}
+                            size={14}
+                            className={
+                              i < (item.rating || 5)
+                                ? 'text-amber-500 fill-amber-500'
+                                : 'text-[#16161a]/15'
+                            }
+                          />
+                        ))}
+                      </div>
+                      <Quote size={18} style={{ color: inkHex, opacity: 0.35 }} />
+                    </div>
+                    <p className="ink-serif italic text-[21px] leading-[1.45] text-[#16161a]">
+                      &ldquo;{item.quote}&rdquo;
+                    </p>
+                    <div className="pt-3 border-t border-[#16161a]/10 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-bold text-[#16161a]">{item.name}</div>
+                        <div className="text-xs text-[#6c675d]">
+                          {item.role}
+                          {item.company ? ` · ${item.company}` : ''}
+                        </div>
+                      </div>
+                      {item.projectRef && (
+                        <span className="px-2.5 py-0.5 rounded-full border border-[#16161a]/15 text-[10.5px] text-[#6c675d]">
+                          {item.projectRef}
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
-    );
+      )}
+
+      {/* Safe Blog Reader Modal */}
+      {activeBlog && (
+        <div
+          className="fixed inset-0 z-[140] bg-[#16161a]/55 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setActiveBlog(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col rounded-2xl bg-[#fffdf8] border border-[#16161a]/15 shadow-2xl"
+          >
+            <div className="px-6 py-4 border-b border-[#16161a]/10 flex items-center justify-between gap-3">
+              <span
+                className="text-[11px] font-bold uppercase tracking-[0.14em]"
+                style={{ color: inkHex }}
+              >
+                {activeBlog.category || 'Article'} · {activeBlog.readTime || 2} min read
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveBlog(null)}
+                aria-label="Close article"
+                className="p-1.5 rounded-full hover:bg-black/5 cursor-pointer bg-transparent border-none text-[#16161a]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-6 sm:p-8 overflow-y-auto space-y-5">
+              {safeUrl(activeBlog.coverImage) && (
+                <img
+                  src={safeUrl(activeBlog.coverImage)}
+                  alt={activeBlog.title}
+                  className="w-full h-52 object-cover rounded-xl"
+                />
+              )}
+              <h2 className="ink-serif text-3xl sm:text-4xl text-[#16161a] leading-tight">
+                {activeBlog.title}
+              </h2>
+              <SafeMarkdownContent content={activeBlog.content} inkHex={inkHex} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Safe Certificate Viewer Modal */}
+      {activeCert && (
+        <div
+          className="fixed inset-0 z-[140] bg-[#16161a]/55 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setActiveCert(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col rounded-2xl bg-[#fffdf8] border border-[#16161a]/15 shadow-2xl"
+          >
+            <div className="px-6 py-4 border-b border-[#16161a]/10 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="ink-serif text-2xl truncate text-[#16161a]">{activeCert.title}</h3>
+                <p className="text-xs text-[#6c675d] truncate">{activeCert.issuer}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={activeCert.safeFileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ink-btn-ghost !py-2 !px-3.5 !text-xs"
+                >
+                  <ExternalLink size={12} /> Open
+                </a>
+                <a
+                  href={activeCert.safeFileUrl}
+                  download={activeCert.certificateFileName || undefined}
+                  className="ink-btn-primary !py-2 !px-3.5 !text-xs"
+                >
+                  <Download size={12} /> Download
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setActiveCert(null)}
+                  aria-label="Close certificate"
+                  className="p-1.5 rounded-full hover:bg-black/5 cursor-pointer bg-transparent border-none text-[#16161a]"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 flex-1 overflow-auto flex items-center justify-center min-h-[340px] bg-[#f6f2e9]">
+              {activeCert.certificateFileType === 'image' ? (
+                <img
+                  src={activeCert.safeFileUrl}
+                  alt={activeCert.title}
+                  className="max-w-full max-h-[70vh] rounded-lg object-contain"
+                />
+              ) : activeCert.certificateFileType === 'pdf' ? (
+                <iframe
+                  title={activeCert.title}
+                  src={activeCert.safeFileUrl}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-[68vh] rounded-lg bg-white border border-[#16161a]/12"
+                />
+              ) : (
+                <div className="text-center space-y-3 py-10">
+                  <FileText size={32} className="mx-auto" style={{ color: inkHex }} />
+                  <p className="text-sm font-semibold text-[#16161a]">
+                    {activeCert.certificateFileName || 'Certificate Document'}
+                  </p>
+                  <p className="text-xs text-[#6c675d]">
+                    Use the Open or Download buttons above to inspect this document.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 };
 
 export default ProjectsTheme7;

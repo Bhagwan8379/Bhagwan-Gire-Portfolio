@@ -117,25 +117,23 @@ const ThemedToaster = () => {
                 };
 
             case 'Layout7':
-                // Aura Glassmorphism - Frosted glass with soft violet/indigo & amber glow
+                // The Ink Portfolio - Warm notebook card with blue-black ink accent
                 return {
-                    position: 'top-right',
+                    position: 'bottom-left',
                     toastOptions: {
                         style: {
-                            background: 'rgba(10, 10, 22, 0.5)',
-                            color: '#ffffff',
-                            border: '1px solid rgba(255, 255, 255, 0.08)',
-                            borderRadius: '16px',
-                            padding: '16px 22px',
-                            fontSize: '14px',
+                            background: '#fffdf8',
+                            color: '#16161a',
+                            border: '1px solid rgba(27, 37, 96, 0.24)',
+                            borderRadius: '14px',
+                            padding: '14px 18px',
+                            fontSize: '13.5px',
                             fontWeight: '500',
-                            fontFamily: "'Outfit', system-ui, sans-serif",
-                            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(139, 92, 246, 0.2)',
-                            backdropFilter: 'blur(20px)',
-                            WebkitBackdropFilter: 'blur(20px)',
+                            fontFamily: "'Satoshi', 'Instrument Sans', system-ui, sans-serif",
+                            boxShadow: '0 12px 30px rgba(22, 22, 26, 0.12)',
                         },
-                        className: 'aura-toast',
-                        duration: 4000,
+                        className: 'ink-toast',
+                        duration: 3600,
                     },
                 };
 

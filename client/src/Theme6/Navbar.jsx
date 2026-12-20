@@ -17,7 +17,7 @@ const NAV_LINKS = [
 const LAYOUTS = [
     { key: 'Layout1', label: 'Professional' },
     { key: 'Layout6', label: 'Obsidian Codex ✦' },
-    { key: 'Layout7', label: 'Aura Glassmorphism' },
+    { key: 'Layout7', label: 'Ink Portfolio ✦' },
     { key: 'Layout8', label: 'Editorial Studio ✦' },
 ];
 

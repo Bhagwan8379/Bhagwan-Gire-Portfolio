@@ -141,22 +141,21 @@ const Loader = () => {
     );
   }
 
-  // Layout7 — Aura Glassmorphism (#050512 deep navy, frosted prism + warm amber)
+  // Layout7 — The Ink Portfolio (#f6f2e9 dotted notebook paper, #1b2560 blue-black ink)
   if (layout === 'Layout7') {
     return (
       <>
         <style>{`
-          @keyframes aura-breathe {
-            0%, 100% { transform: scale(0.96); opacity: 0.75; }
-            50% { transform: scale(1.06); opacity: 1; }
+          @keyframes ink-line-sweep {
+            0% { transform: translateX(-100%); }
+            50% { transform: translateX(0%); }
+            100% { transform: translateX(100%); }
           }
-          @keyframes aura-orbit {
-            100% { transform: rotate(360deg); }
+          .ink-loader-bar {
+            animation: ink-line-sweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
           }
-          .aura-orb { animation: aura-breathe 2.6s ease-in-out infinite; }
-          .aura-arc { animation: aura-orbit 1.8s linear infinite; }
           @media (prefers-reduced-motion: reduce) {
-            .aura-orb, .aura-arc { animation: none; }
+            .ink-loader-bar { animation: none; transform: translateX(0); }
           }
         `}</style>
         <div
@@ -164,31 +163,32 @@ const Loader = () => {
           aria-live="polite"
           className="flex flex-col items-center justify-center h-screen px-6 select-none"
           style={{
-            background: 'radial-gradient(circle at 50% 45%, #11112b 0%, #050512 75%)',
-            color: '#ffffff',
+            backgroundColor: '#f6f2e9',
+            color: '#1b2560',
+            backgroundImage: 'radial-gradient(#d8d0bf 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
           }}
         >
-          <div className="relative w-20 h-20 flex items-center justify-center mb-6">
-            <div
-              className="aura-orb absolute inset-1 rounded-2xl"
-              style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                backdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-                boxShadow: '0 0 32px rgba(245, 158, 11, 0.22)',
-              }}
-            />
-            <div
-              className="aura-arc absolute inset-0 rounded-full border-2 border-transparent"
-              style={{ borderTopColor: '#f59e0b', borderRightColor: 'rgba(139, 92, 246, 0.6)' }}
-            />
-            <span className="relative text-sm font-semibold tracking-widest text-amber-300">
-              BG
-            </span>
+          <div className="w-full max-w-xs space-y-5 text-center p-8 rounded-2xl bg-[#fffdf8] border border-[#16161a]/12 shadow-[0_18px_42px_rgba(22,22,26,0.08)]">
+            <p
+              className="text-4xl leading-none font-bold"
+              style={{ fontFamily: "'Caveat', cursive", color: '#1b2560' }}
+            >
+              ink portfolio
+            </p>
+            <div className="w-full h-[2.5px] rounded-full overflow-hidden bg-[#16161a]/10">
+              <div
+                className="ink-loader-bar w-1/2 h-full rounded-full"
+                style={{ backgroundColor: '#1b2560' }}
+              />
+            </div>
+            <p
+              className="text-[11px] uppercase tracking-[0.2em] text-[#6c675d]"
+              style={{ fontFamily: "'Satoshi', 'Instrument Sans', sans-serif" }}
+            >
+              Dipping the pen...
+            </p>
           </div>
-          <p className="text-xs uppercase tracking-[0.28em] text-white/70">
-            Entering Aura
-          </p>
         </div>
       </>
     );

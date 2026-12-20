@@ -29,7 +29,9 @@ const Protected = lazy(() => import('./utils/Protected'));
 const getHomeFallbackBg = () => {
   try {
     const saved = JSON.parse(localStorage.getItem('Layout') || 'null');
-    return saved === 'Layout8' ? '#efeee9' : '#05060a';
+    if (saved === 'Layout8') return '#efeee9';
+    if (saved === 'Layout7') return '#f6f2e9';
+    return '#05060a';
   } catch {
     return '#05060a';
   }

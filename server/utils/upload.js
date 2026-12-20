@@ -1,7 +1,11 @@
 const multer = require("multer");
+const os = require("os");
 const path = require("path");
 
 const Storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, os.tmpdir());
+    },
     filename: (req, file, cb) => {
         const fn = Date.now() + "-" + Math.round(Math.random() * 1e6) + path.extname(file.originalname);
         cb(null, fn);

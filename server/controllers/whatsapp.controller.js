@@ -1,7 +1,7 @@
 const expressAsyncHandler = require("express-async-handler");
 const WhatsAppLog = require("../model/WhatsAppLog");
 const WhatsAppTemplate = require("../model/WhatsAppTemplate");
-const { whatsAppManager, normalizeChatId } = require("../utils/whatsappClient");
+const { whatsAppManager, normalizeChatId, getCloudConfig } = require("../utils/whatsappClient");
 const { logActivity } = require("../utils/auditLogger");
 
 const DEFAULT_TEMPLATES = [
@@ -28,7 +28,7 @@ const DEFAULT_TEMPLATES = [
 ];
 
 exports.getStatus = expressAsyncHandler(async (req, res) => {
-    res.status(200).json({ success: true, result: whatsAppManager.getStatus() });
+    res.status(200).json({ success: true, result: await whatsAppManager.getStatusAsync() });
 });
 
 exports.connect = expressAsyncHandler(async (req, res) => {
@@ -113,7 +113,7 @@ exports.sendBulkMessages = expressAsyncHandler(async (req, res) => {
     if (!message || !String(message).trim()) {
         return res.status(400).json({ message: "Message body is required." });
     }
-    if (whatsAppManager.getStatus().status !== "ready") {
+    if ((await whatsAppManager.getStatusAsync()).status !== "ready") {
         return res.status(400).json({ message: "WhatsApp is not connected. Please scan the QR code first." });
     }
 
@@ -175,7 +175,117 @@ exports.sendBulkMessages = expressAsyncHandler(async (req, res) => {
     });
 });
 
+exports.verifyWebhook = (req, res) => {
+    const mode = req.query["hub.mode"];
+    const token = req.query["hub.verify_token"];
+    const challenge = req.query["hub.challenge"];
+    const { verifyToken } = getCloudConfig();
+
+    if (mode === "subscribe" && verifyToken && token === verifyToken) {
+        return res.status(200).send(String(challenge || ""));
+    }
+    return res.status(403).json({ message: "Webhook verification failed" });
+};
+
+exports.receiveWebhook = expressAsyncHandler(async (req, res) => {
+    // Always acknowledge Meta promptly with 200 to avoid retry storms
+    res.status(200).json({ received: true });
+
+    try {
+        const entries = Array.isArray(req.body?.entry) ? req.body.entry : [];
+        for (const entry of entries) {
+            const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+            for (const change of changes) {
+                const value = change?.value || {};
+                const contacts = Array.isArray(value.contacts) ? value.contacts : [];
+                const contactNameMap = new Map();
+                contacts.forEach((c) => {
+                    if (c?.wa_id) {
+                        contactNameMap.set(String(c.wa_id), c.profile?.name || String(c.wa_id));
+                    }
+                });
+
+                const messages = Array.isArray(value.messages) ? value.messages : [];
+                for (const msg of messages) {
+                    const fromDigits = String(msg?.from || "").replace(/\D/g, "");
+                    if (!fromDigits) continue;
+                    const body =
+                        msg?.text?.body ||
+                        msg?.button?.text ||
+                        msg?.interactive?.button_reply?.title ||
+                        `[${msg?.type || "message"}]`;
+                    const senderName = contactNameMap.get(fromDigits) || fromDigits;
+                    const chatId = `${fromDigits}@c.us`;
+                    const msgId = msg?.id || "";
+
+                    // Avoid duplicate storage if Meta retries delivery
+                    if (msgId) {
+                        const exists = await WhatsAppLog.exists({ messageId: msgId, direction: "in" });
+                        if (exists) continue;
+                    }
+
+                    await WhatsAppLog.create({
+                        to: chatId,
+                        recipientName: senderName,
+                        message: String(body),
+                        templateName: "Incoming",
+                        status: "sent",
+                        messageId: msgId,
+                        direction: "in",
+                    });
+
+                    whatsAppManager.recentIncoming.unshift({
+                        id: msgId || String(Date.now()),
+                        from: chatId,
+                        author: senderName,
+                        body: String(body),
+                        timestamp: msg?.timestamp
+                            ? new Date(Number(msg.timestamp) * 1000).toISOString()
+                            : new Date().toISOString(),
+                    });
+                    if (whatsAppManager.recentIncoming.length > 30) {
+                        whatsAppManager.recentIncoming.length = 30;
+                    }
+                }
+            }
+        }
+    } catch (err) {
+        console.error("WhatsApp webhook processing error:", err.message);
+    }
+});
+
 exports.getChats = expressAsyncHandler(async (req, res) => {
+    if (whatsAppManager.isCloudMode()) {
+        const docs = await WhatsAppLog.find().sort({ createdAt: -1 }).limit(300).lean();
+        const chatMap = new Map();
+        for (const doc of docs) {
+            const key = normalizeChatId(doc.to) || doc.to;
+            if (!key) continue;
+            if (!chatMap.has(key)) {
+                chatMap.set(key, {
+                    id: key,
+                    name: doc.recipientName || key.replace(/@c\.us$/i, ""),
+                    isGroup: key.endsWith("@g.us"),
+                    unreadCount: 0,
+                    lastMessage: doc.message || "",
+                    timestamp: doc.createdAt ? new Date(doc.createdAt).toISOString() : null,
+                });
+            }
+        }
+        return res.status(200).json({
+            success: true,
+            result: Array.from(chatMap.values()).slice(0, 30),
+            connected: true,
+        });
+    }
+    if (whatsAppManager.isRemoteMode()) {
+        const st = await whatsAppManager.getStatusAsync();
+        if (st.status !== "ready") {
+            return res.status(200).json({ success: true, result: [], connected: false });
+        }
+        const chats = await whatsAppManager.getChats(30);
+        return res.status(200).json({ success: true, result: chats, connected: true });
+    }
     if (whatsAppManager.getStatus().status !== "ready") {
         return res.status(200).json({ success: true, result: [], connected: false });
     }
@@ -185,12 +295,29 @@ exports.getChats = expressAsyncHandler(async (req, res) => {
 
 exports.getChatMessages = expressAsyncHandler(async (req, res) => {
     const { chatId } = req.params;
-    const messages = await whatsAppManager.getChatMessages(decodeURIComponent(chatId), 30);
+    const decoded = decodeURIComponent(chatId);
+    if (whatsAppManager.isCloudMode()) {
+        const normalized = normalizeChatId(decoded) || decoded;
+        const docs = await WhatsAppLog.find({ to: normalized })
+            .sort({ createdAt: 1 })
+            .limit(60)
+            .lean();
+        const messages = docs.map((doc) => ({
+            id: doc.messageId || String(doc._id),
+            fromMe: doc.direction !== "in",
+            from: doc.to,
+            body: doc.message || "",
+            type: "chat",
+            timestamp: doc.createdAt ? new Date(doc.createdAt).toISOString() : null,
+        }));
+        return res.status(200).json({ success: true, result: messages });
+    }
+    const messages = await whatsAppManager.getChatMessages(decoded, 30);
     res.status(200).json({ success: true, result: messages });
 });
 
 exports.getLogs = expressAsyncHandler(async (req, res) => {
-    const result = await WhatsAppLog.find().sort({ createdAt: -1 }).limit(120);
+    const result = await WhatsAppLog.find({ direction: { $ne: "in" } }).sort({ createdAt: -1 }).limit(120);
     res.status(200).json({ success: true, result });
 });
 

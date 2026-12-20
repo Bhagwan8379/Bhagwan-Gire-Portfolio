@@ -8,6 +8,7 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import PortfolioIntro from '../components/PortfolioIntro';
+import InkShell from '../Theme7/InkShell';
 
 const PortfolioShowcase = lazy(() => import('../components/PortfolioShowcase'));
 
@@ -71,13 +72,14 @@ const Home = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Lenis Smooth Scroll Initialization for Layout6, Layout7, and Layout8
+    // Lenis Smooth Scroll Initialization for Layout1, Layout6, and Layout8
+    // (Disabled for Layout7 Ink Portfolio so native scroll tracks the pen and rewinds accurately)
     useEffect(() => {
         const prefersReducedMotion =
             typeof window !== 'undefined' &&
             window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-        if ((!layout || layout === 'Layout1' || layout === 'Layout6' || layout === 'Layout7' || layout === 'Layout8') && !prefersReducedMotion) {
+        if ((!layout || layout === 'Layout1' || layout === 'Layout6' || layout === 'Layout8') && !prefersReducedMotion) {
             const lenis = new Lenis({
                 duration: 1.2,
                 easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -104,14 +106,14 @@ const Home = () => {
 
     useEffect(() => {
         // Remove all theme-specific classes first
-        document.body.classList.remove('theme-atelier3d', 'theme-precision', 'theme-obsidian', 'theme-aura', 'theme-living-universe');
+        document.body.classList.remove('theme-atelier3d', 'theme-precision', 'theme-obsidian', 'theme-aura', 'theme-ink', 'theme-living-universe');
 
         // Set base class and add layout-specific class
-        document.body.className = isDark ? 'dark' : 'light';
+        document.body.className = layout === 'Layout7' ? 'light' : (isDark ? 'dark' : 'light');
 
         if (!layout || layout === 'Layout1') document.body.classList.add('theme-atelier3d');
         if (layout === 'Layout6') document.body.classList.add('theme-obsidian');
-        if (layout === 'Layout7') document.body.classList.add('theme-aura');
+        if (layout === 'Layout7') document.body.classList.add('theme-ink');
         if (layout === 'Layout8') document.body.classList.add('theme-living-universe');
     }, [isDark, layout]);
 
@@ -156,12 +158,40 @@ const Home = () => {
         return () => window.clearTimeout(id);
     }, [publicData]);
 
-    const wrapperClass =
-        layout === 'Layout8'
+    const isInkTheme = layout === 'Layout7';
+
+    const wrapperClass = isInkTheme
+        ? 'min-h-screen bg-[#f6f2e9] text-[#16161a]'
+        : layout === 'Layout8'
             ? 'min-h-screen bg-[#f1f1f1] text-[#2b2b2b]'
             : !layout || layout === 'Layout1'
                 ? `min-h-screen transition-colors duration-300 ${isDark ? 'bg-[#0a0c12] text-[#f4f4f6]' : 'bg-[#f6f4ef] text-[#17181c]'}`
                 : `min-h-screen transition-colors duration-300 ${isDark ? 'bg-black text-white' : 'bg-white text-gray-900'}`;
+
+    const maintenanceBanner = features.maintenanceMode ? (
+        <div
+            role="status"
+            className="w-full px-4 py-2 text-center text-xs font-semibold tracking-wide bg-amber-500 text-black relative z-[200]"
+        >
+            {features.maintenanceMessage || 'Portfolio is currently receiving an upgrade. Back shortly!'}
+        </div>
+    ) : null;
+
+    if (isInkTheme) {
+        return (
+            <div className={wrapperClass}>
+                {maintenanceBanner}
+                <InkShell>
+                    <Navbar themelayout={layout} layout={layout} LayoutChanage={LayoutChanage} isDark={false} setIsDark={setIsDark} />
+                    <Hero isDark={false} />
+                    <About isDark={false} />
+                    {features.showProjects !== false && <Projects isDark={false} />}
+                    <Contact isDark={false} />
+                    <Footer isDark={false} />
+                </InkShell>
+            </div>
+        );
+    }
 
     return (
         <div className={wrapperClass}>
@@ -172,14 +202,7 @@ const Home = () => {
                     onComplete={() => setShowIntro(false)}
                 />
             )}
-            {features.maintenanceMode && (
-                <div
-                    role="status"
-                    className="w-full px-4 py-2 text-center text-xs font-semibold tracking-wide bg-amber-500 text-black relative z-[200]"
-                >
-                    {features.maintenanceMessage || 'Portfolio is currently receiving an upgrade. Back shortly!'}
-                </div>
-            )}
+            {maintenanceBanner}
             <Navbar themelayout={layout} layout={layout} LayoutChanage={LayoutChanage} isDark={isDark} setIsDark={setIsDark} />
             <Hero isDark={isDark} />
             <About isDark={isDark} />

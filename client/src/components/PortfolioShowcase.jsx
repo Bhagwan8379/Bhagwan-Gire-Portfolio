@@ -81,7 +81,7 @@ const PortfolioShowcase = ({ layout = 'Layout1', isDark = true, data }) => {
     const [activeCert, setActiveCert] = useState(null);
 
     const activeTheme = ['Layout1', 'Layout6', 'Layout7', 'Layout8'].includes(layout) ? layout : 'Layout1';
-    const mode = activeTheme === 'Layout8' ? 'light' : activeTheme === 'Layout6' || activeTheme === 'Layout7' ? 'dark' : isDark ? 'dark' : 'light';
+    const mode = activeTheme === 'Layout8' || activeTheme === 'Layout7' ? 'light' : activeTheme === 'Layout6' ? 'dark' : isDark ? 'dark' : 'light';
 
     const settings = data?.settings || {};
     const features = settings.features || {};

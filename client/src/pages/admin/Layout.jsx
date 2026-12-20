@@ -84,7 +84,7 @@ const NAV_GROUPS = [
 const THEMES = [
     { id: 'Layout1', label: 'Motion Studio', tag: 'Vermilion' },
     { id: 'Layout6', label: 'Obsidian Codex', tag: 'Royal Gold' },
-    { id: 'Layout7', label: 'Aura Glass', tag: 'Violet' },
+    { id: 'Layout7', label: 'Ink Portfolio', tag: 'Blue-Black' },
     { id: 'Layout8', label: 'Editorial Studio', tag: 'Coral Ink' },
 ];
 
@@ -158,9 +158,9 @@ const Layout = () => {
     }, [location.pathname, isDesktop]);
 
     useEffect(() => {
-        if (activeLayout === 'Layout8') {
+        if (activeLayout === 'Layout8' || activeLayout === 'Layout7') {
             setIsDark(false);
-        } else if (activeLayout === 'Layout6' || activeLayout === 'Layout7') {
+        } else if (activeLayout === 'Layout6') {
             setIsDark(true);
         }
     }, [activeLayout]);

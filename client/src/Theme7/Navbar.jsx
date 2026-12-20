@@ -1,326 +1,180 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Menu, X, Layout } from 'lucide-react';
-import './Theme7.css';
+/* eslint-disable react/prop-types */
+// eslint-disable-next-line no-unused-vars
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Check, ChevronDown, Palette } from 'lucide-react';
+import { useInk } from './InkContext';
 
-const THEMES = [
-    { key: 'Layout1', label: 'Professional' },
-    { key: 'Layout6', label: 'Obsidian Codex' },
-    { key: 'Layout7', label: 'Aura Glassmorphism' },
-    { key: 'Layout8', label: 'Editorial Studio ✦' },
+const THEME_OPTIONS = [
+  { key: 'Layout1', label: 'Motion Studio', tag: 'Dark / Light' },
+  { key: 'Layout6', label: 'Obsidian Codex', tag: 'Dark Gold' },
+  { key: 'Layout7', label: 'Ink Portfolio ✦', tag: 'Paper & Nib' },
+  { key: 'Layout8', label: 'Editorial Studio', tag: 'Clean Light' },
 ];
 
 const NavbarTheme7 = ({ LayoutChanage, layout }) => {
-    const [scrolled, setScrolled] = useState(false);
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [themeOpen, setThemeOpen] = useState(false);
-    const dropdownRef = useRef(null);
+  const { introDone, portfolioData, inkHex } = useInk();
+  const [scrolled, setScrolled] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [activeId, setActiveId] = useState('ink-hero');
+  const dropRef = useRef(null);
 
-    useEffect(() => {
-        const handleScroll = () => {
-            if (window.scrollY > 80) {
-                setScrolled(true);
-            } else {
-                setScrolled(false);
-            }
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+  const { profile, projects, experience, education, certifications, blogs, testimonials, features } =
+    portfolioData;
 
-    // Close dropdown on outside click
-    useEffect(() => {
-        const handleOutsideClick = (e) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-                setThemeOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleOutsideClick);
-        return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, []);
+  const navItems = [
+    { id: 'ink-about', label: 'About' },
+    ...(experience.length > 0 ? [{ id: 'ink-experience', label: 'Experience' }] : []),
+    ...(features.showProjects !== false ? [{ id: 'ink-work', label: 'Work' }] : []),
+    ...(education.length > 0 || certifications.length > 0 || blogs.length > 0 || testimonials.length > 0
+      ? [{ id: 'ink-more', label: 'More' }]
+      : []),
+    ...(features.enableContactForm !== false || profile.email
+      ? [{ id: 'ink-contact', label: 'Contact' }]
+      : []),
+  ];
 
-    const scrollTo = (id) => {
-        const el = document.getElementById(id);
-        if (el) {
-            setMobileOpen(false);
-            el.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 36);
+      const triggerY = window.innerHeight * 0.38;
+      for (let i = navItems.length - 1; i >= 0; i -= 1) {
+        const el = document.getElementById(navItems[i].id);
+        if (el && el.getBoundingClientRect().top <= triggerY) {
+          setActiveId(navItems[i].id);
+          return;
         }
+      }
+      setActiveId('ink-hero');
     };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects.length, experience.length, education.length, certifications.length, blogs.length, testimonials.length]);
 
-    return (
-        <header
-            style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                zIndex: 500,
-                padding: scrolled ? '12px 24px' : '24px 24px',
-                transition: 'padding 0.3s ease, background 0.3s ease',
-            }}
-            className="flex justify-center items-center pointer-events-none"
+  useEffect(() => {
+    if (!themeOpen) return undefined;
+    const onOutside = (e) => {
+      if (dropRef.current && !dropRef.current.contains(e.target)) {
+        setThemeOpen(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setThemeOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [themeOpen]);
+
+  const scrollTo = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
+        introDone ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
+      }`}
+      style={{
+        backgroundColor: scrolled ? 'rgba(246, 242, 233, 0.88)' : 'transparent',
+        backdropFilter: scrolled ? 'blur(14px)' : 'none',
+        WebkitBackdropFilter: scrolled ? 'blur(14px)' : 'none',
+        borderBottom: scrolled ? '1px solid rgba(22, 22, 26, 0.08)' : '1px solid transparent',
+      }}
+    >
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+        {/* Brand wordmark in Instrument Serif italic */}
+        <button
+          type="button"
+          onClick={() => scrollTo('ink-hero')}
+          className="ink-serif italic text-2xl sm:text-[27px] leading-none text-[#16161a] hover:opacity-75 transition-opacity cursor-pointer bg-transparent border-none p-0 truncate max-w-[180px] sm:max-w-none"
         >
-            {/* Outer Capsule Container */}
-            <div
-                className="w-full max-w-6xl flex items-center justify-between pointer-events-auto transition-all duration-300"
-                style={{
-                    background: scrolled ? 'rgba(10, 10, 22, 0.75)' : 'rgba(10, 10, 22, 0.4)',
-                    backdropFilter: scrolled ? 'blur(20px)' : 'blur(10px)',
-                    WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'blur(10px)',
-                    border: scrolled ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(255, 255, 255, 0.05)',
-                    boxShadow: scrolled ? '0 10px 40px rgba(0, 0, 0, 0.5)' : 'none',
-                    borderRadius: '999px',
-                    padding: '8px 24px',
-                    height: '60px',
-                }}
+          {profile.displayName}
+        </button>
+
+        {/* Center links with growing ink underline (hidden on phones) */}
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollTo(item.id)}
+              className={`ink-nav-link ${activeId === item.id ? 'is-active' : ''}`}
             >
-                {/* ── Left corner: Logo "BG" ── */}
-                <div 
-                    onClick={() => scrollTo('aura-hero')}
-                    style={{
-                        fontFamily: 'var(--aura-font-display)',
-                        fontSize: '26px',
-                        fontWeight: '700',
-                        letterSpacing: '0.12em',
-                        background: 'linear-gradient(to right, #ffffff 30%, var(--aura-amber) 100%)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        cursor: 'pointer',
-                        userSelect: 'none'
-                    }}
-                >
-                    BG
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Right: compact Theme Switcher + Let's talk pill */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="relative" ref={dropRef}>
+            <button
+              type="button"
+              onClick={() => setThemeOpen((v) => !v)}
+              aria-expanded={themeOpen}
+              aria-label="Switch portfolio theme"
+              className="h-9 px-3 rounded-full border border-[#16161a]/20 bg-[#fffdf8]/85 text-[#16161a] hover:border-[var(--ink-color)] transition-colors flex items-center gap-1.5 text-xs font-medium cursor-pointer"
+            >
+              <Palette size={13} style={{ color: inkHex }} />
+              <span className="hidden sm:inline">Theme</span>
+              <ChevronDown
+                size={12}
+                className={`transition-transform duration-200 ${themeOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {themeOpen && (
+              <div
+                className="absolute right-0 top-full mt-2 w-52 rounded-2xl p-1.5 border border-[#16161a]/12 bg-[#fffdf8] shadow-[0_18px_42px_rgba(22,22,26,0.14)] z-[70]"
+              >
+                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6c675d]">
+                  Themes
                 </div>
-
-                {/* ── Center: Capsule links ── */}
-                <nav className="hidden md:flex items-center gap-1">
-                    {[
-                        { name: 'Home', id: 'aura-hero' },
-                        { name: 'About', id: 'aura-about' },
-                        { name: 'Projects', id: 'aura-projects' },
-                        { name: 'Experience', id: 'aura-experience' },
-                        { name: 'Education', id: 'aura-education' },
-                        { name: 'Services', id: 'aura-services' }
-                    ].map((link, idx) => (
-                        <button
-                            key={idx}
-                            onClick={() => scrollTo(link.id)}
-                            style={{
-                                color: 'rgba(255, 255, 255, 0.7)',
-                                fontSize: '11px',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.1em',
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: '6px 12px',
-                                borderRadius: '999px',
-                                transition: 'color 0.3s, background 0.3s',
-                            }}
-                            className="hover:text-white hover:bg-white/5"
-                        >
-                            {link.name}
-                        </button>
-                    ))}
-                </nav>
-
-                {/* ── Right side: Theme switch + Hamburger Menu + Contact ── */}
-                <div className="flex items-center gap-3">
-                    {/* Theme selector */}
-                    <div className="relative" ref={dropdownRef}>
-                        <button
-                            onClick={() => setThemeOpen(!themeOpen)}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: '36px',
-                                height: '36px',
-                                border: '1px solid rgba(255, 255, 255, 0.08)',
-                                borderRadius: '50%',
-                                background: 'rgba(255, 255, 255, 0.03)',
-                                color: 'rgba(255, 255, 255, 0.8)',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s',
-                            }}
-                            className="hover:bg-white/10 hover:border-white/20"
-                            title="Select Theme"
-                        >
-                            <Layout size={14} />
-                        </button>
-                        
-                        {themeOpen && (
-                            <div
-                                style={{
-                                    position: 'absolute',
-                                    top: 'calc(100% + 12px)',
-                                    right: 0,
-                                    width: '200px',
-                                    background: 'rgba(5, 5, 12, 0.95)',
-                                    backdropFilter: 'blur(16px)',
-                                    WebkitBackdropFilter: 'blur(16px)',
-                                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                                    borderRadius: '16px',
-                                    padding: '8px',
-                                    boxShadow: '0 15px 50px rgba(0,0,0,0.8)',
-                                    zIndex: 600,
-                                }}
-                            >
-                                <p style={{
-                                    fontSize: '9px',
-                                    fontFamily: 'var(--aura-font-mono)',
-                                    color: 'rgba(255, 255, 255, 0.4)',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.15em',
-                                    padding: '6px 12px 4px',
-                                    margin: 0
-                                }}>
-                                    Themes
-                                </p>
-                                <div className="flex flex-col gap-1 mt-1">
-                                    {THEMES.map((t) => (
-                                        <button
-                                            key={t.key}
-                                            onClick={() => {
-                                                LayoutChanage(t.key);
-                                                setThemeOpen(false);
-                                            }}
-                                            style={{
-                                                textAlign: 'left',
-                                                padding: '8px 12px',
-                                                fontSize: '11px',
-                                                fontFamily: 'var(--aura-font-ui)',
-                                                textTransform: 'uppercase',
-                                                letterSpacing: '0.08em',
-                                                background: layout === t.key ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
-                                                border: 'none',
-                                                borderRadius: '8px',
-                                                color: layout === t.key ? '#a78bfa' : 'rgba(255, 255, 255, 0.7)',
-                                                cursor: 'pointer',
-                                                width: '100%',
-                                                transition: 'all 0.2s',
-                                            }}
-                                            className="hover:bg-white/5 hover:text-white"
-                                        >
-                                            {t.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Contact Button */}
+                {THEME_OPTIONS.map((opt) => {
+                  const active = (layout || 'Layout7') === opt.key;
+                  return (
                     <button
-                        onClick={() => scrollTo('aura-contact')}
-                        style={{
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            borderRadius: '999px',
-                            color: 'white',
-                            fontSize: '11px',
-                            fontWeight: '600',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.1em',
-                            padding: '8px 18px',
-                            cursor: 'pointer',
-                            transition: 'all 0.3s',
-                        }}
-                        className="hidden md:block hover:bg-white hover:text-black hover:border-white"
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        LayoutChanage?.(opt.key);
+                        setThemeOpen(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer border-none"
+                      style={{
+                        backgroundColor: active ? 'rgba(22, 22, 26, 0.06)' : 'transparent',
+                        color: active ? inkHex : '#16161a',
+                      }}
                     >
-                        Contact
+                      <div>
+                        <div className="text-xs font-semibold">{opt.label}</div>
+                        <div className="text-[10px] text-[#6c675d]">{opt.tag}</div>
+                      </div>
+                      {active && <Check size={13} style={{ color: inkHex }} />}
                     </button>
-
-                    {/* Hamburger Button */}
-                    <button
-                        onClick={() => setMobileOpen(!mobileOpen)}
-                        style={{
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '36px',
-                            height: '36px',
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'white',
-                            cursor: 'pointer',
-                        }}
-                        className="flex md:hidden"
-                    >
-                        {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-                    </button>
-                </div>
-            </div>
-
-            {/* Mobile Dropdown Panel */}
-            {mobileOpen && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        top: '80px',
-                        left: '20px',
-                        right: '20px',
-                        background: 'rgba(5, 5, 12, 0.95)',
-                        backdropFilter: 'blur(20px)',
-                        WebkitBackdropFilter: 'blur(20px)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '24px',
-                        padding: '24px',
-                        zIndex: 499,
-                        boxShadow: '0 20px 60px rgba(0,0,0,0.8)',
-                    }}
-                    className="flex flex-col gap-4 md:hidden"
-                >
-                    {[
-                        { name: 'Home', id: 'aura-hero' },
-                        { name: 'About', id: 'aura-about' },
-                        { name: 'Projects', id: 'aura-projects' },
-                        { name: 'Experience', id: 'aura-experience' },
-                        { name: 'Education', id: 'aura-education' },
-                        { name: 'Services', id: 'aura-services' }
-                    ].map((link, idx) => (
-                        <button
-                            key={idx}
-                            onClick={() => scrollTo(link.id)}
-                            style={{
-                                color: 'rgba(255, 255, 255, 0.8)',
-                                fontSize: '13px',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.12em',
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: '10px 16px',
-                                textAlign: 'left',
-                                width: '100%',
-                            }}
-                            className="hover:text-white hover:bg-white/5 rounded-lg"
-                        >
-                            {link.name}
-                        </button>
-                    ))}
-                    <button
-                        onClick={() => scrollTo('aura-contact')}
-                        style={{
-                            background: 'linear-gradient(to right, var(--aura-purple), var(--aura-indigo))',
-                            borderRadius: '999px',
-                            color: 'white',
-                            fontSize: '13px',
-                            fontWeight: '600',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.12em',
-                            padding: '12px',
-                            cursor: 'pointer',
-                            border: 'none',
-                            textAlign: 'center',
-                            width: '100%',
-                            marginTop: '8px',
-                        }}
-                    >
-                        Contact
-                    </button>
-                </div>
+                  );
+                })}
+              </div>
             )}
-        </header>
-    );
+          </div>
+
+          <button
+            type="button"
+            onClick={() => scrollTo('ink-contact')}
+            className="ink-btn-primary !py-2 !px-4 !text-xs sm:!text-[13px]"
+          >
+            <span>Let&apos;s talk</span>
+            <ArrowUpRight size={13} />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
 };
 
 export default NavbarTheme7;

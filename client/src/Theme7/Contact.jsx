@@ -1,199 +1,243 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
-import { Eye, EyeOff } from 'lucide-react';
-import { useSendMessageMutation } from '../redux/api/contactApi';
+// eslint-disable-next-line no-unused-vars
+import React, { useState } from 'react';
+import { ArrowUpRight, Send } from 'lucide-react';
 import { toast } from 'sonner';
-import './Theme7.css';
+import { useSendMessageMutation } from '../redux/api/contactApi';
+import { safeUrl } from '../utils/safeUrl';
+import { useInk } from './InkContext';
+import InkHeading from './InkHeading';
+import { WaxSealProp } from './InkProps';
+import { getDisplayFirstName } from './inkData';
 
 const ContactTheme7 = () => {
-    const [SendMessage, { isLoading, isSuccess, isError }] = useSendMessageMutation();
+  const { portfolioData, inkHex, sealStamped, sealRef } = useInk();
+  const { profile, socials, features } = portfolioData;
+  const firstName = getDisplayFirstName(profile.displayName);
 
-    // Form states
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [message, setMessage] = useState('');
-    
-    // Ripple effect state
-    const [ripples, setRipples] = useState([]);
+  const [sendMessage, { isLoading }] = useSendMessageMutation();
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
 
-    useEffect(() => {
-        if (isSuccess) {
-            toast.success('Message sent successfully!');
-            // Reset fields
-            setName('');
-            setEmail('');
-            setMessage('');
-        }
-        if (isError) {
-            toast.error('Failed to deliver message. Please try again.');
-        }
-    }, [isSuccess, isError]);
+  // Only show social links that actually exist in Admin SiteSettings
+  const socialLinks = [
+    { label: 'Instagram', url: safeUrl(socials.instagram) },
+    { label: 'GitHub', url: safeUrl(socials.github) },
+    { label: 'LinkedIn', url: safeUrl(socials.linkedin) },
+    { label: 'LeetCode', url: safeUrl(socials.leetcode) },
+    { label: 'Twitter', url: safeUrl(socials.twitter) },
+    { label: 'Website', url: safeUrl(socials.website) },
+  ].filter((item) => Boolean(item.url));
 
-    const handleFormSubmit = (e) => {
-        e.preventDefault();
-        
-        if (!name || !email || !message) {
-            toast.error('Name, Email and Message are required.');
-            return;
-        }
+  const mailHref = profile.email
+    ? `mailto:${profile.email}?subject=${encodeURIComponent(`Hi ${firstName}`)}`
+    : '#';
 
-        SendMessage({
-            name,
-            email,
-            message
-        });
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      toast.error('Please fill in your name, email, and message.');
+      return;
+    }
+    try {
+      await sendMessage({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        message: form.message.trim(),
+      }).unwrap();
+      toast.success('Note delivered straight to my inbox!');
+      setForm({ name: '', email: '', message: '' });
+    } catch (err) {
+      toast.error(err?.data?.message || 'Could not send message. Please try again.');
+    }
+  };
 
-    // Concentric ripple click handler
-    const triggerRipple = (e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        // Ripple position relative to the button
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        
-        const id = Date.now();
-        setRipples((prev) => [...prev, { id, x, y }]);
-        
-        // Remove ripple after transition ends
-        setTimeout(() => {
-            setRipples((prev) => prev.filter((r) => r.id !== id));
-        }, 1200);
-    };
-
-    return (
-        <section
-            id="aura-contact"
-            className="relative py-28 px-6 md:px-12 w-full min-h-screen flex flex-col justify-center items-center overflow-hidden theme-aura"
-            style={{ background: 'var(--aura-bg)' }}
+  return (
+    <section
+      id="ink-contact"
+      className="relative py-[120px] sm:py-[160px] lg:py-[180px] px-5 sm:px-8 text-center"
+    >
+      <div className="max-w-3xl mx-auto flex flex-col items-center">
+        <p
+          className="ink-kicker mb-4 ink-fade-with-heading"
+          data-ink-fade-target="contact"
         >
-            {/* ── DRAMATIC BOTTOM WARM AMBER GLOW ── */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 1.2 }}
-                style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: '100%',
-                    height: '80%',
-                    background: 'radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.16) 0%, rgba(5, 5, 18, 0) 70%)',
-                    pointerEvents: 'none',
-                    zIndex: 0
-                }}
-            />
+          CONTACT
+        </p>
 
-            {/* ── CONTACT CARD (Fade & Slide-Up Reveal) ── */}
-            <motion.div
-                initial={{ opacity: 0, y: 60 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.8, ease: 'easeOut' }}
-                className="relative z-10 w-full max-w-3xl aura-glass p-8 md:p-12 border border-white/5"
+        <InkHeading
+          as="h2"
+          pieceId="contact-heading"
+          fadeGroup="contact"
+          text="Let's make something people want to touch."
+          className="ink-hand font-bold leading-[1.06] max-w-2xl"
+          style={{
+            fontSize: 'clamp(40px, 6vw, 64px)',
+            color: inkHex,
+          }}
+        />
+
+        {/* Signature CTA circled by pen + heart + bouncing red wax seal */}
+        <div className="relative inline-flex items-center justify-center mt-16 sm:mt-20 mb-10">
+          <a
+            href={mailHref}
+            data-ink-piece="contact-btn"
+            data-ink-id="contact-cta"
+            className="ink-btn-primary !px-8 !py-4 !text-base sm:!text-lg shadow-[0_12px_28px_rgba(22,22,26,0.16)] relative z-[2]"
+          >
+            <span>say hi to {firstName.toLowerCase()}</span>
+            <ArrowUpRight size={17} />
+          </a>
+
+          {/* Wax seal pressed beside the hand-drawn heart once pen reaches end */}
+          <div
+            ref={sealRef}
+            aria-hidden="true"
+            className="absolute -right-2 -bottom-16 sm:bottom-auto sm:top-1/2 sm:-right-[138px] sm:-mt-8 pointer-events-none z-[3]"
+          >
+            <div
+              className={`ink-wax-seal w-14 h-14 sm:w-[68px] sm:h-[68px] ${
+                sealStamped ? 'is-stamped' : ''
+              }`}
             >
-                {/* Heading */}
-                <div className="mb-10 text-center md:text-left">
-                    <h2 className="aura-title-serif text-3xl md:text-5xl text-white">Contact</h2>
-                </div>
+              <WaxSealProp className="w-full h-full block" />
+            </div>
+          </div>
+        </div>
 
-                {/* Form */}
-                <form onSubmit={handleFormSubmit} className="flex flex-col gap-6">
-                    {/* Row 1: Name | Email */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="flex flex-col border-b border-white/10 py-2 focus-within:border-amber-500 transition-all">
-                            <label className="text-[10px] uppercase font-mono tracking-widest text-white/40 mb-1">Name</label>
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="bg-transparent border-none outline-none text-white font-light text-sm"
-                                placeholder="Enter your name"
-                                required
-                            />
-                        </div>
-                        <div className="flex flex-col border-b border-white/10 py-2 focus-within:border-amber-500 transition-all">
-                            <label className="text-[10px] uppercase font-mono tracking-widest text-white/40 mb-1">Email</label>
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className="bg-transparent border-none outline-none text-white font-light text-sm"
-                                placeholder="name@domain.com"
-                                required
-                            />
-                        </div>
-                    </div>
+        {/* Handwritten Caveat links (strictly from Admin SiteSettings) */}
+        <div
+          className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-4 ink-fade-with-heading"
+          data-ink-fade-target="contact"
+        >
+          {profile.email && (
+            <a
+              href={mailHref}
+              className="ink-hand text-2xl sm:text-[26px] font-semibold hover:opacity-75 transition-opacity underline underline-offset-4 decoration-1"
+              style={{ color: inkHex }}
+            >
+              {profile.email}
+            </a>
+          )}
+          {profile.phone && (
+            <a
+              href={`tel:${profile.phone.replace(/[^\d+]/g, '')}`}
+              className="ink-hand text-2xl sm:text-[26px] font-semibold text-[#6c675d] hover:text-[var(--ink-color)] transition-colors"
+            >
+              {profile.phone}
+            </a>
+          )}
+        </div>
 
-                    {/* Row 2: Message (Full width) */}
-                    <div className="flex flex-col border-b border-white/10 py-2 focus-within:border-amber-500 transition-all">
-                        <label className="text-[10px] uppercase font-mono tracking-widest text-white/40 mb-1">Message</label>
-                        <textarea
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                            className="bg-transparent border-none outline-none text-white font-light text-sm resize-none h-[120px]"
-                            placeholder="Write your message here..."
-                            required
-                        />
-                    </div>
+        {socialLinks.length > 0 && (
+          <div
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mt-3 ink-fade-with-heading"
+            data-ink-fade-target="contact"
+          >
+            {socialLinks.map((soc) => (
+              <a
+                key={soc.label}
+                href={soc.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ink-hand text-xl sm:text-2xl text-[#6c675d] hover:text-[var(--ink-color)] transition-colors"
+              >
+                {soc.label} ↗
+              </a>
+            ))}
+          </div>
+        )}
 
-                    {/* Submit Actions */}
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-6 mt-8">
-                        {/* Copyright */}
-                        <div className="text-[11px] text-white/40 font-light select-none self-start py-2">
-                            © 2026 Bhagwan Gire
-                        </div>
+        {/* Calm notebook postcard Contact Form connected to Admin Inbox */}
+        {features.enableContactForm !== false && (
+          <form
+            onSubmit={handleSubmit}
+            className="w-full max-w-xl mt-16 p-7 sm:p-9 rounded-xl bg-[#fffdf8]/90 border border-[#16161a]/12 shadow-[0_14px_34px_rgba(22,22,26,0.06)] text-left space-y-6 ink-fade-with-heading"
+            data-ink-fade-target="contact"
+          >
+            <div>
+              <p
+                className="ink-hand text-3xl font-bold leading-none"
+                style={{ color: inkHex }}
+                data-ink-piece="underline-only"
+                data-ink-id="contact-note"
+              >
+                or leave a note on the desk.
+              </p>
+              <p className="text-xs text-[#6c675d] mt-1.5">
+                Messages land directly in my inbox.
+              </p>
+            </div>
 
-                        {/* Large special pill Send Message button */}
-                        <div className="relative overflow-visible shrink-0">
-                            {/* Render ripples OUTSIDE the button for around expansion */}
-                            {ripples.map((ripple) => (
-                                <span
-                                    key={ripple.id}
-                                    className="ripple-circle"
-                                    style={{
-                                        left: ripple.x,
-                                        top: ripple.y,
-                                    }}
-                                />
-                            ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label
+                  htmlFor="ink-contact-name"
+                  className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#6c675d] mb-1"
+                >
+                  Your Name
+                </label>
+                <input
+                  id="ink-contact-name"
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="Alex Sharma"
+                  className="ink-input"
+                />
+              </div>
 
-                            <button
-                                type="submit"
-                                disabled={isLoading}
-                                onMouseDown={triggerRipple}
-                                style={{
-                                    background: 'linear-gradient(to right, #f59e0b, #d97706)',
-                                    border: 'none',
-                                    borderRadius: '999px',
-                                    color: 'white',
-                                    padding: '14px 40px',
-                                    fontSize: '12px',
-                                    fontWeight: '600',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.15em',
-                                    cursor: isLoading ? 'not-allowed' : 'pointer',
-                                    boxShadow: '0 4px 20px rgba(245, 158, 11, 0.3)',
-                                }}
-                                className="shimmer-trigger relative overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_4px_30px_rgba(245, 158, 11, 0.5)]"
-                            >
-                                {/* Shimmer Sweep Overlay */}
-                                <span
-                                    className="shimmer-bar absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none"
-                                    style={{
-                                        transform: 'translateX(-150%) skewX(-25deg)',
-                                        transition: 'none'
-                                    }}
-                                />
-                                {isLoading ? 'Sending...' : 'Send Message'}
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </motion.div>
-        </section>
-    );
+              <div>
+                <label
+                  htmlFor="ink-contact-email"
+                  className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#6c675d] mb-1"
+                >
+                  Email
+                </label>
+                <input
+                  id="ink-contact-email"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="alex@example.com"
+                  className="ink-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="ink-contact-msg"
+                className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#6c675d] mb-1"
+              >
+                Message
+              </label>
+              <textarea
+                id="ink-contact-msg"
+                rows={4}
+                required
+                value={form.message}
+                onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+                placeholder="Tell me about your idea, role, or project..."
+                className="ink-input resize-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end pt-1">
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="ink-btn-primary !px-6 !py-3 disabled:opacity-60"
+              >
+                <Send size={14} />
+                <span>{isLoading ? 'Sending...' : 'Send note'}</span>
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
 };
 
 export default ContactTheme7;

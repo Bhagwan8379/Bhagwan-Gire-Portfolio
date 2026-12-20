@@ -1,0 +1,23 @@
+{
+  "name": "portfolio-whatsapp-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight 24/7 WhatsApp Web QR microservice using Baileys + MongoDB session persistence (no Chrome required, fits Render Free 512MB RAM).",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^7.2.4",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "mongoose": "^8.15.0",
+    "pino": "^9.7.0",
+    "qrcode": "^1.5.4"
+  }
+}

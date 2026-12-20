@@ -12,10 +12,21 @@ const sendEmail = require("../utils/email")
 const { IO } = require("../socket/socket")
 const { logActivity } = require("../utils/auditLogger")
 const ActivityLog = require("../model/ActivityLog")
+const cloudinary = require("../utils/cloudinary.config")
 const { ASSEMBLYAI_API_KEY, ADMIN_SECRET_SENTENCE, ADMIN_VOICE_FILE } = require("../utils/admin_voice_data")
 
+const safeUnlink = (filePath) => {
+    if (filePath && fs.existsSync(filePath)) {
+        try {
+            fs.unlinkSync(filePath)
+        } catch {
+            // ignore temp cleanup errors
+        }
+    }
+}
+
 const getCookieOptions = () => {
-    const isProd = process.env.NODE_ENV === "production";
+    const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
     return {
         maxAge: 1000 * 60 * 60 * 24,
         httpOnly: true,
@@ -100,23 +111,26 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
         if (!req.file) {
             return res.status(400).json({ message: "No audio file uploaded." });
         }
-        if (ASSEMBLYAI_API_KEY === "YOUR_ASSEMBLYAI_API_KEY") {
+        const apiKey = process.env.ASSEMBLYAI_API_KEY || ASSEMBLYAI_API_KEY;
+        if (!apiKey || apiKey === "YOUR_ASSEMBLYAI_API_KEY") {
+            safeUnlink(req.file.path);
             return res.status(500).json({ message: "AssemblyAI API key not configured." });
         }
 
         const adminUser = await Auth.findOne();
         if (!adminUser) {
+            safeUnlink(req.file.path);
             return res.status(404).json({ message: "No admin user found in the system." });
         }
 
-        const client = new AssemblyAI({ apiKey: ASSEMBLYAI_API_KEY });
+        const client = new AssemblyAI({ apiKey });
         const userAudioPath = req.file.path;
 
         // 1. Transcribe user's audio to check the sentence
         const userTranscript = await client.transcripts.create({ audio_url: userAudioPath });
 
         if (!userTranscript.text) {
-            fs.unlinkSync(userAudioPath); // Clean up uploaded file
+            safeUnlink(userAudioPath);
             return res.status(401).json({ 
                 message: "No speech detected in the audio file. Please speak clearly.", 
                 success: false 
@@ -128,39 +142,41 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
         const cleanSecretText = secretSentence.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 
         if (cleanUserText !== cleanSecretText) {
-            fs.unlinkSync(userAudioPath); // Clean up uploaded file
+            safeUnlink(userAudioPath);
             return res.status(401).json({ 
                 message: `Sentence mismatch. Expected: "${secretSentence}", Transcribed: "${userTranscript.text}"`, 
                 success: false 
             });
         }
 
-        // 2. Verify voice print (similarity)
-        // A simple 'similarity' check can be simulated by checking the number of speakers.
-        // If both the reference audio and the user's audio contain only one speaker,
-        // we can infer it's likely the same person. This is a creative workaround.
-        let referenceAudioPath;
-        if (adminUser.voiceReferenceFile) {
-            referenceAudioPath = path.join(__dirname, '..', adminUser.voiceReferenceFile);
+        // 2. Verify voice print (supports both Cloudinary URL stored from Vercel and local file path)
+        let referenceAudioSource;
+        const isRemoteRef = Boolean(adminUser.voiceReferenceFile && /^https?:\/\//i.test(adminUser.voiceReferenceFile));
+        if (isRemoteRef) {
+            referenceAudioSource = adminUser.voiceReferenceFile;
         } else {
-            referenceAudioPath = path.join(__dirname, '..', 'voice_data', ADMIN_VOICE_FILE);
-        }
+            referenceAudioSource = adminUser.voiceReferenceFile
+                ? path.join(__dirname, '..', adminUser.voiceReferenceFile)
+                : path.join(__dirname, '..', 'voice_data', ADMIN_VOICE_FILE);
 
-        if (!fs.existsSync(referenceAudioPath)) {
-            fs.unlinkSync(userAudioPath);
-            return res.status(500).json({ message: "Admin voice sample not found on server." });
+            if (!fs.existsSync(referenceAudioSource)) {
+                safeUnlink(userAudioPath);
+                return res.status(500).json({ message: "Admin voice sample not found on server." });
+            }
         }
 
         const [userDiarization, referenceDiarization] = await Promise.all([
             client.transcripts.create({ audio_url: userAudioPath, speaker_labels: true }),
-            client.transcripts.create({ audio_url: referenceAudioPath, speaker_labels: true })
+            client.transcripts.create({ audio_url: referenceAudioSource, speaker_labels: true })
         ]);
 
-        fs.unlinkSync(userAudioPath); // Clean up user audio file after processing
+        safeUnlink(userAudioPath);
 
         // Check if both files contain only one speaker.
-        const userSpeakers = new Set(userDiarization.utterances.map(u => u.speaker));
-        const referenceSpeakers = new Set(referenceDiarization.utterances.map(u => u.speaker));
+        const userUtterances = Array.isArray(userDiarization?.utterances) ? userDiarization.utterances : [];
+        const refUtterances = Array.isArray(referenceDiarization?.utterances) ? referenceDiarization.utterances : [];
+        const userSpeakers = new Set(userUtterances.map(u => u.speaker));
+        const referenceSpeakers = new Set(refUtterances.map(u => u.speaker));
 
         if (userSpeakers.size !== 1 || referenceSpeakers.size !== 1) {
             return res.status(401).json({ message: "Voice verification failed. Multiple speakers detected or voice does not match.", success: false });
@@ -197,8 +213,8 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
     } catch (error) {
         console.error("Voice login error:", error);
         // Clean up temp file on error if it exists
-        if (req.file && fs.existsSync(req.file.path)) {
-            fs.unlinkSync(req.file.path);
+        if (req.file) {
+            safeUnlink(req.file.path);
         }
         res.status(500).json({ message: "An error occurred during voice login.", error: error.message });
     }
@@ -206,7 +222,7 @@ exports.VoiceLoginAdmin = expressAsyncHandler(async (req, res) => {
 
 
 exports.logoutAdmin = expressAsyncHandler(async (req, res) => {
-    const isProd = process.env.NODE_ENV === "production";
+    const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
     res.clearCookie("Admin", {
         httpOnly: true,
         sameSite: isProd ? "none" : "lax",
@@ -248,29 +264,34 @@ exports.UpdateBiometrics = expressAsyncHandler(async (req, res) => {
     }
 
     if (req.file) {
-        // We received a new reference voice file! Move it to server's voice_data folder
-        const voiceDir = path.join(__dirname, '..', 'voice_data');
-        if (!fs.existsSync(voiceDir)) {
-            fs.mkdirSync(voiceDir, { recursive: true });
-        }
-        
-        // Delete old custom file if it exists
-        if (admin.voiceReferenceFile) {
-            const oldPath = path.join(__dirname, '..', admin.voiceReferenceFile);
-            if (fs.existsSync(oldPath)) {
-                try {
-                    fs.unlinkSync(oldPath);
-                } catch (e) {
-                    console.log("Error deleting old voice reference:", e);
+        try {
+            if (process.env.VERCEL) {
+                // Vercel filesystem is read-only; persist reference audio in Cloudinary
+                const uploaded = await cloudinary.uploader.upload(req.file.path, {
+                    folder: "voice_biometrics",
+                    resource_type: "video",
+                });
+                admin.voiceReferenceFile = uploaded.secure_url;
+            } else {
+                // Local dev: keep storing in server/voice_data (copyFileSync avoids cross-device EXDEV errors)
+                const voiceDir = path.join(__dirname, '..', 'voice_data');
+                if (!fs.existsSync(voiceDir)) {
+                    fs.mkdirSync(voiceDir, { recursive: true });
                 }
+
+                if (admin.voiceReferenceFile && !/^https?:\/\//i.test(admin.voiceReferenceFile)) {
+                    const oldPath = path.join(__dirname, '..', admin.voiceReferenceFile);
+                    safeUnlink(oldPath);
+                }
+
+                const filename = `reference_${admin._id}_${Date.now()}.wav`;
+                const destPath = path.join(voiceDir, filename);
+                fs.copyFileSync(req.file.path, destPath);
+                admin.voiceReferenceFile = path.join('voice_data', filename).replace(/\\/g, '/');
             }
+        } finally {
+            safeUnlink(req.file.path);
         }
-
-        const filename = `reference_${admin._id}_${Date.now()}.wav`;
-        const destPath = path.join(voiceDir, filename);
-        fs.renameSync(req.file.path, destPath);
-
-        admin.voiceReferenceFile = path.join('voice_data', filename).replace(/\\/g, '/');
     }
 
     await admin.save();

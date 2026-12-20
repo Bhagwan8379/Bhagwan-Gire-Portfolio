@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: portfolio-whatsapp-service
+    runtime: node
+    plan: free
+    rootDir: whatsapp
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: WA_SERVICE_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production

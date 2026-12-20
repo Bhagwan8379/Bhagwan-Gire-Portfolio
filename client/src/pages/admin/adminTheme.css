@@ -80,37 +80,40 @@
   --adm-shadow: 0 18px 40px rgba(30, 24, 10, 0.07);
 }
 
-/* Layout7 — Aura Glassmorphism */
+/* Layout7 — The Ink Portfolio */
 .admin-shell[data-adm-theme="Layout7"][data-adm-mode="dark"] {
-  --adm-bg: #050512;
-  --adm-surface: rgba(18, 18, 42, 0.72);
-  --adm-surface-solid: #11112b;
-  --adm-surface-2: rgba(168, 85, 247, 0.08);
-  --adm-border: rgba(255, 255, 255, 0.12);
-  --adm-border-strong: rgba(168, 85, 247, 0.5);
-  --adm-ink: #ffffff;
-  --adm-muted: #a5a6c7;
-  --adm-accent: #a855f7;
-  --adm-accent-2: #f59e0b;
+  --adm-bg: #0f1326;
+  --adm-surface: rgba(20, 26, 52, 0.85);
+  --adm-surface-solid: #161c38;
+  --adm-surface-2: rgba(114, 134, 211, 0.1);
+  --adm-border: rgba(216, 208, 191, 0.16);
+  --adm-border-strong: rgba(114, 134, 211, 0.55);
+  --adm-ink: #f6f2e9;
+  --adm-muted: #a6aec7;
+  --adm-accent: #5f7ce0;
+  --adm-accent-2: #ff5a36;
   --adm-accent-fg: #ffffff;
-  --adm-accent-soft: rgba(168, 85, 247, 0.16);
-  background-image: radial-gradient(circle at 20% 18%, #16163f 0%, #050512 72%);
+  --adm-accent-soft: rgba(95, 124, 224, 0.18);
+  background-image: radial-gradient(rgba(216, 208, 191, 0.08) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 .admin-shell[data-adm-theme="Layout7"][data-adm-mode="light"] {
-  --adm-bg: #f4f3ff;
-  --adm-surface: rgba(255, 255, 255, 0.88);
+  --adm-bg: #f6f2e9;
+  --adm-surface: #fffdf8;
   --adm-surface-solid: #ffffff;
-  --adm-surface-2: rgba(124, 58, 237, 0.05);
-  --adm-border: rgba(124, 58, 237, 0.16);
-  --adm-border-strong: rgba(124, 58, 237, 0.45);
-  --adm-ink: #17152b;
-  --adm-muted: #5d5b7a;
-  --adm-accent: #7c3aed;
-  --adm-accent-2: #d97706;
+  --adm-surface-2: rgba(27, 37, 96, 0.05);
+  --adm-border: rgba(22, 22, 26, 0.12);
+  --adm-border-strong: rgba(27, 37, 96, 0.45);
+  --adm-ink: #16161a;
+  --adm-muted: #6c675d;
+  --adm-accent: #1b2560;
+  --adm-accent-2: #ff5a36;
   --adm-accent-fg: #ffffff;
-  --adm-accent-soft: rgba(124, 58, 237, 0.1);
-  --adm-shadow: 0 18px 44px rgba(55, 40, 120, 0.08);
+  --adm-accent-soft: rgba(27, 37, 96, 0.09);
+  --adm-shadow: 0 18px 40px rgba(22, 22, 26, 0.06);
+  background-image: radial-gradient(#d8d0bf 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 /* Layout8 — Editorial Studio */

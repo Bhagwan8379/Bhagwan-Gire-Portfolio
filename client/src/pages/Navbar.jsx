@@ -28,7 +28,7 @@ const A3_NAV_ITEMS = [
 const EDITIONS = [
     { id: 'Layout1', label: 'Motion Studio ✦', tag: 'Light & Dark' },
     { id: 'Layout6', label: 'Obsidian Codex', tag: 'Dark Gold' },
-    { id: 'Layout7', label: 'Aura Glass', tag: 'Violet Glass' },
+    { id: 'Layout7', label: 'Ink Portfolio ✦', tag: 'Paper & Nib' },
     { id: 'Layout8', label: 'Editorial Studio', tag: 'Clean Light' },
 ];
 

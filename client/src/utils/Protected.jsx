@@ -75,26 +75,27 @@ const Protected = ({ compo }) => {
   if (activeLayout === "Layout7") {
     return (
       <div
-        className="min-h-screen w-full flex items-center justify-center p-6 text-white"
+        className="min-h-screen w-full flex items-center justify-center p-6 text-[#16161a]"
         style={{
-          background: "radial-gradient(circle at 50% 40%, #121232 0%, #050512 75%)",
+          backgroundColor: "#f6f2e9",
+          backgroundImage: "radial-gradient(#d8d0bf 1px, transparent 1px)",
+          backgroundSize: "26px 26px",
         }}
       >
-        <div
-          className="max-w-md w-full p-10 rounded-3xl text-center space-y-5 border border-white/15"
-          style={{
-            background: "rgba(255, 255, 255, 0.05)",
-            backdropFilter: "blur(20px)",
-          }}
-        >
-          <h1 className="text-3xl font-bold text-amber-300">Access Denied</h1>
-          <p className="text-sm text-white/70">
+        <div className="max-w-md w-full p-10 rounded-2xl text-center space-y-5 border border-[#16161a]/12 bg-[#fffdf8] shadow-[0_18px_42px_rgba(22,22,26,0.08)]">
+          <h1
+            className="text-5xl font-bold text-[#1b2560]"
+            style={{ fontFamily: "'Caveat', cursive" }}
+          >
+            Access Denied
+          </h1>
+          <p className="text-sm text-[#6c675d]">
             Please log in as an administrator to continue.
           </p>
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="px-6 py-3 rounded-full bg-amber-500 text-black text-xs font-semibold uppercase tracking-wider hover:bg-amber-400 transition-colors cursor-pointer"
+            className="px-6 py-3 rounded-full bg-[#16161a] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#1b2560] transition-colors cursor-pointer"
           >
             Go Back Home
           </button>

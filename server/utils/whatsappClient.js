@@ -2,6 +2,53 @@ const fs = require("fs");
 const path = require("path");
 
 const AUTH_DIR = path.join(__dirname, "..", ".wwebjs_auth");
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const SERVERLESS_MSG =
+    "Configure WHATSAPP_SERVICE_URL (Render Baileys microservice) OR WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_NUMBER_ID (Meta Cloud API) in Vercel Environment Variables for 24/7 WhatsApp.";
+
+const getRemoteConfig = () => {
+    const rawUrl = (process.env.WHATSAPP_SERVICE_URL || "").trim().replace(/\/+$/, "");
+    const secret = (process.env.WHATSAPP_SERVICE_SECRET || "").trim();
+    return { configured: Boolean(rawUrl), url: rawUrl, secret };
+};
+
+const remoteFetch = async (endpoint, options = {}) => {
+    const remote = getRemoteConfig();
+    if (!remote.configured) {
+        throw new Error("WHATSAPP_SERVICE_URL is not configured.");
+    }
+    const res = await fetch(`${remote.url}${endpoint}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            "x-wa-secret": remote.secret,
+            ...(options.headers || {}),
+        },
+        signal: AbortSignal.timeout(15000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data?.message || `WhatsApp service error (${res.status})`);
+    }
+    return data;
+};
+
+const getCloudConfig = () => {
+    const token = (process.env.WHATSAPP_CLOUD_TOKEN || "").trim();
+    const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
+    const version = (process.env.WHATSAPP_GRAPH_VERSION || "v21.0").trim();
+    const displayPhone = (process.env.WHATSAPP_DISPLAY_PHONE || "").trim();
+    const verifyToken = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "").trim();
+    const configured = Boolean(token && phoneNumberId);
+    return { configured, token, phoneNumberId, version, displayPhone, verifyToken };
+};
+
+const normalizePhoneDigits = (input = "") => {
+    const digits = String(input).replace(/@c\.us$|@g\.us$/i, "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.length === 10) return `91${digits}`;
+    return digits;
+};
 
 const findBrowserExecutable = () => {
     const candidates = [
@@ -39,9 +86,85 @@ class WhatsAppManager {
         this.initializedAt = null;
         this.recentIncoming = [];
         this.isBooting = false;
+        this.cloudInfo = null;
+        this.cloudLastError = "";
+    }
+
+    isCloudMode() {
+        return getCloudConfig().configured;
+    }
+
+    isRemoteMode() {
+        return getRemoteConfig().configured;
+    }
+
+    async getStatusAsync() {
+        if (this.isRemoteMode()) {
+            try {
+                return await remoteFetch("/status", { method: "GET" });
+            } catch (err) {
+                return {
+                    status: "error",
+                    qrDataUrl: null,
+                    info: null,
+                    lastError: `Render WhatsApp service unreachable: ${err.message}`,
+                    initializedAt: null,
+                    hasSavedSession: false,
+                    recentIncoming: [],
+                    browserDetected: false,
+                    provider: "baileys-render",
+                };
+            }
+        }
+        return this.getStatus();
     }
 
     getStatus() {
+        if (this.isRemoteMode()) {
+            return {
+                status: "initializing",
+                qrDataUrl: null,
+                info: null,
+                lastError: "",
+                initializedAt: null,
+                hasSavedSession: false,
+                recentIncoming: [],
+                browserDetected: true,
+                provider: "baileys-render",
+            };
+        }
+        const cloud = getCloudConfig();
+        if (cloud.configured) {
+            return {
+                status: "ready",
+                qrDataUrl: null,
+                info: this.cloudInfo || {
+                    pushname: "Meta WhatsApp Cloud API",
+                    phone: cloud.displayPhone || cloud.phoneNumberId,
+                    platform: "cloud-api",
+                },
+                lastError: this.cloudLastError || "",
+                initializedAt: this.initializedAt,
+                hasSavedSession: true,
+                recentIncoming: this.recentIncoming.slice(0, 20),
+                browserDetected: false,
+                provider: "cloud-api",
+            };
+        }
+        if (IS_SERVERLESS) {
+            return {
+                status: "error",
+                qrDataUrl: null,
+                info: null,
+                lastError: SERVERLESS_MSG,
+                initializedAt: null,
+                hasSavedSession: false,
+                recentIncoming: [],
+                browserDetected: false,
+                serverlessRestricted: true,
+                provider: "unconfigured",
+            };
+        }
         return {
             status: this.status,
             qrDataUrl: this.qrDataUrl,
@@ -51,10 +174,47 @@ class WhatsAppManager {
             hasSavedSession: fs.existsSync(AUTH_DIR),
             recentIncoming: this.recentIncoming.slice(0, 20),
             browserDetected: Boolean(findBrowserExecutable()),
+            provider: "whatsapp-web",
         };
     }
 
+    async verifyCloudConnection() {
+        const cloud = getCloudConfig();
+        if (!cloud.configured) {
+            return this.getStatus();
+        }
+        try {
+            const url = `https://graph.facebook.com/${cloud.version}/${cloud.phoneNumberId}?fields=display_phone_number,verified_name`;
+            const res = await fetch(url, {
+                headers: { Authorization: `Bearer ${cloud.token}` },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data?.error?.message || `Meta Graph API error (${res.status})`);
+            }
+            this.cloudInfo = {
+                pushname: data.verified_name || "Meta WhatsApp Cloud API",
+                phone: String(data.display_phone_number || cloud.displayPhone || cloud.phoneNumberId).replace(/[^\d]/g, "") || cloud.phoneNumberId,
+                platform: "cloud-api",
+            };
+            this.cloudLastError = "";
+            this.initializedAt = new Date().toISOString();
+        } catch (err) {
+            this.cloudLastError = err?.message || "Failed to verify Meta WhatsApp Cloud API credentials.";
+        }
+        return this.getStatus();
+    }
+
     async initialize() {
+        if (this.isRemoteMode()) {
+            return remoteFetch("/connect", { method: "POST" });
+        }
+        if (this.isCloudMode()) {
+            return this.verifyCloudConnection();
+        }
+        if (IS_SERVERLESS) {
+            return this.getStatus();
+        }
         if (this.status === "ready" || this.status === "authenticated") {
             return this.getStatus();
         }
@@ -197,6 +357,12 @@ class WhatsAppManager {
     }
 
     async disconnect() {
+        if (this.isRemoteMode()) {
+            return remoteFetch("/disconnect", { method: "POST" });
+        }
+        if (this.isCloudMode()) {
+            return this.getStatus();
+        }
         this.isBooting = false;
         if (this.client) {
             try {
@@ -219,6 +385,14 @@ class WhatsAppManager {
     }
 
     async resetSession() {
+        if (this.isRemoteMode()) {
+            return remoteFetch("/reset-session", { method: "POST" });
+        }
+        if (this.isCloudMode()) {
+            this.cloudInfo = null;
+            this.cloudLastError = "";
+            return this.verifyCloudConnection();
+        }
         await this.disconnect();
         if (fs.existsSync(AUTH_DIR)) {
             try {
@@ -231,6 +405,43 @@ class WhatsAppManager {
     }
 
     async sendMessage(to, message) {
+        if (this.isRemoteMode()) {
+            return remoteFetch("/send", {
+                method: "POST",
+                body: JSON.stringify({ to, message: String(message) }),
+            });
+        }
+        const cloud = getCloudConfig();
+        if (cloud.configured) {
+            const toDigits = normalizePhoneDigits(to);
+            if (!toDigits) {
+                throw new Error("Please enter a valid phone number with country code (e.g. 919876543210).");
+            }
+            const url = `https://graph.facebook.com/${cloud.version}/${cloud.phoneNumberId}/messages`;
+            const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${cloud.token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    messaging_product: "whatsapp",
+                    recipient_type: "individual",
+                    to: toDigits,
+                    type: "text",
+                    text: { preview_url: true, body: String(message) },
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data?.error?.message || `Meta WhatsApp API failed (${res.status})`);
+            }
+            return {
+                chatId: `${toDigits}@c.us`,
+                messageId: data?.messages?.[0]?.id || "",
+            };
+        }
+
         if (!this.client || this.status !== "ready") {
             throw new Error("WhatsApp is not connected. Please connect and scan the QR code first.");
         }
@@ -246,6 +457,10 @@ class WhatsAppManager {
     }
 
     async getChats(limit = 25) {
+        if (this.isRemoteMode()) {
+            const data = await remoteFetch(`/chats?limit=${limit}`, { method: "GET" });
+            return Array.isArray(data?.result) ? data.result : [];
+        }
         if (!this.client || this.status !== "ready") {
             return [];
         }
@@ -261,6 +476,10 @@ class WhatsAppManager {
     }
 
     async getChatMessages(chatId, limit = 30) {
+        if (this.isRemoteMode()) {
+            const data = await remoteFetch(`/messages/${encodeURIComponent(chatId)}?limit=${limit}`, { method: "GET" });
+            return Array.isArray(data?.result) ? data.result : [];
+        }
         if (!this.client || this.status !== "ready") {
             throw new Error("WhatsApp is not connected.");
         }
@@ -280,4 +499,4 @@ class WhatsAppManager {
 
 const whatsAppManager = new WhatsAppManager();
 
-module.exports = { whatsAppManager, normalizeChatId };
+module.exports = { whatsAppManager, normalizeChatId, getCloudConfig, normalizePhoneDigits };
