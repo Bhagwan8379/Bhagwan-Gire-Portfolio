@@ -1,5 +1,16 @@
 import { fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
+const PUBLIC_AUTH_PATHS = [
+    "/login-admin",
+    "/voice-login-admin",
+    "/register-admin",
+    "/forgot-password",
+    "/reset-password",
+    "/voice-secret-sentence",
+];
+
+let lastAuthExpiredEventAt = 0;
+
 export const getBackendUrl = () => {
     if (
         typeof window !== "undefined" &&
@@ -10,8 +21,8 @@ export const getBackendUrl = () => {
     return import.meta.env.VITE_BACKEND_URL || "https://bhagwan-gire-portfolio-server.vercel.app";
 };
 
-export const createAuthBaseQuery = (pathPrefix = "") =>
-    fetchBaseQuery({
+export const createAuthBaseQuery = (pathPrefix = "") => {
+    const rawBaseQuery = fetchBaseQuery({
         baseUrl: `${getBackendUrl()}${pathPrefix}`,
         credentials: "include",
         prepareHeaders: (headers) => {
@@ -28,3 +39,31 @@ export const createAuthBaseQuery = (pathPrefix = "") =>
             return headers;
         },
     });
+
+    return async (args, api, extraOptions) => {
+        const result = await rawBaseQuery(args, api, extraOptions);
+        if (result?.error?.status === 401 && typeof window !== "undefined") {
+            const url = typeof args === "string" ? args : args?.url || "";
+            const isPublicAuth = PUBLIC_AUTH_PATHS.some((p) => url.includes(p));
+            const msg = result?.error?.data?.message || "";
+            const isTokenError =
+                msg === "No Auth Token Found" || msg === "Invalid Token";
+
+            if (!isPublicAuth && isTokenError) {
+                const hadSession = Boolean(
+                    localStorage.getItem("Admin") || localStorage.getItem("AdminToken")
+                );
+                if (hadSession) {
+                    localStorage.removeItem("Admin");
+                    localStorage.removeItem("AdminToken");
+                    const now = Date.now();
+                    if (now - lastAuthExpiredEventAt > 3000) {
+                        lastAuthExpiredEventAt = now;
+                        window.dispatchEvent(new CustomEvent("admin-auth-expired"));
+                    }
+                }
+            }
+        }
+        return result;
+    };
+};

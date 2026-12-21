@@ -5,7 +5,7 @@ exports.adminProtected = (req, res, next) => {
     const bearerToken = authHeader.startsWith("Bearer ")
         ? authHeader.slice(7).trim()
         : null;
-    const token = req.cookies?.Admin || bearerToken;
+    const token = bearerToken || req.cookies?.Admin;
 
     if (!token) {
         return res.status(401).json({ message: "No Auth Token Found" });

@@ -1,13 +1,27 @@
 /* eslint-disable react/prop-types */
 // eslint-disable-next-line no-unused-vars
-import React from "react";
-import { useSelector } from "react-redux";
+import React, { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { logoutAdmin } from "../redux/slice/authSlice";
 
 const Protected = ({ compo }) => {
   const { admin, layout } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
   const activeLayout = layout || "Layout1";
+
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      dispatch(logoutAdmin());
+      toast.error("Session expired. Please sign in again.", {
+        id: "admin-auth-expired",
+      });
+    };
+    window.addEventListener("admin-auth-expired", handleAuthExpired);
+    return () => window.removeEventListener("admin-auth-expired", handleAuthExpired);
+  }, [dispatch]);
 
   if (admin) return <>{compo}</>;
 

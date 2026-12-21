@@ -32,10 +32,44 @@ let qrDataUrl = null;
 let info = null;
 let lastError = "";
 let initializedAt = null;
+let qrGeneratedAt = null;
+let progress = 0;
+let stage = "Disconnected";
 let isBooting = false;
 let manualDisconnect = false;
 let reconnectTimer = null;
 let reconnectAttempt = 0;
+let cachedWaVersion = null;
+let cachedWaVersionAt = 0;
+
+const VERSION_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+
+const setProgress = (nextProgress, nextStage) => {
+  progress = Math.max(0, Math.min(100, Number(nextProgress) || 0));
+  if (nextStage) stage = nextStage;
+};
+
+const getWaVersionFast = async () => {
+  if (cachedWaVersion && Date.now() - cachedWaVersionAt < VERSION_CACHE_TTL_MS) {
+    return cachedWaVersion;
+  }
+  try {
+    const latest = await Promise.race([
+      fetchLatestBaileysVersion(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("version fetch timeout")), 2500)
+      ),
+    ]);
+    if (latest?.version) {
+      cachedWaVersion = latest.version;
+      cachedWaVersionAt = Date.now();
+      return latest.version;
+    }
+  } catch {
+    // Fall back to cached or built-in Baileys default for fast QR startup
+  }
+  return cachedWaVersion || undefined;
+};
 
 const normalizeDigits = (input = "") => {
   const digits = String(input)
@@ -115,6 +149,9 @@ const getStatusPayload = async () => {
     info,
     lastError,
     initializedAt,
+    qrGeneratedAt,
+    progress,
+    stage,
     hasSavedSession: saved,
     recentIncoming: recentIncoming.slice(0, 20),
     browserDetected: true,
@@ -173,20 +210,21 @@ const bootSocket = async () => {
   manualDisconnect = false;
   status = "initializing";
   qrDataUrl = null;
+  qrGeneratedAt = null;
   lastError = "";
   initializedAt = new Date().toISOString();
+  setProgress(15, "Preparing WhatsApp session...");
 
   await closeSocketSafely();
+  setProgress(35, "Loading session keys & protocol...");
 
-  const { state, saveCreds } = await useMongoAuthState();
+  // Load MongoDB auth state and cached/fast Baileys version in parallel
+  const [{ state, saveCreds }, version] = await Promise.all([
+    useMongoAuthState(),
+    getWaVersionFast(),
+  ]);
 
-  let version;
-  try {
-    const latest = await fetchLatestBaileysVersion();
-    version = latest?.version;
-  } catch {
-    version = undefined;
-  }
+  setProgress(62, "Connecting to WhatsApp servers...");
 
   const nextSock = makeWASocket({
     ...(version ? { version } : {}),
@@ -196,6 +234,9 @@ const bootSocket = async () => {
     browser: ["Portfolio Studio", "Chrome", "1.0.0"],
     syncFullHistory: false,
     markOnlineOnConnect: false,
+    connectTimeoutMs: 25000,
+    defaultQueryTimeoutMs: 25000,
+    keepAliveIntervalMs: 25000,
   });
 
   sock = nextSock;
@@ -212,23 +253,37 @@ const bootSocket = async () => {
     if (sock !== nextSock) return;
     const { connection, lastDisconnect, qr } = update;
 
+    if (connection === "connecting" && status === "initializing") {
+      setProgress(78, "Performing secure handshake...");
+    }
+
     if (qr) {
+      setProgress(92, "Rendering QR code...");
       try {
-        qrDataUrl = await QRCode.toDataURL(qr, { width: 280, margin: 2 });
+        qrDataUrl = await QRCode.toDataURL(qr, {
+          width: 280,
+          margin: 2,
+          errorCorrectionLevel: "M",
+        });
         status = "qr";
+        qrGeneratedAt = new Date().toISOString();
         lastError = "";
         isBooting = false;
+        setProgress(100, "QR code ready — scan now");
       } catch {
         lastError = "Failed to generate QR code.";
+        setProgress(0, "QR rendering failed");
       }
     }
 
     if (connection === "open") {
       status = "ready";
       qrDataUrl = null;
+      qrGeneratedAt = null;
       lastError = "";
       isBooting = false;
       reconnectAttempt = 0;
+      setProgress(100, "Connected");
       const rawId = nextSock.user?.id || "";
       const phone = rawId.split(":")[0].replace(/\D/g, "");
       info = {
@@ -243,11 +298,13 @@ const bootSocket = async () => {
       const loggedOut = code === DisconnectReason.loggedOut;
       isBooting = false;
       qrDataUrl = null;
+      qrGeneratedAt = null;
       info = null;
 
       if (loggedOut) {
         status = "disconnected";
         lastError = "WhatsApp session logged out. Click Connect to scan a new QR.";
+        setProgress(0, "Session logged out");
         try {
           await clearMongoAuthState();
         } catch {
@@ -259,11 +316,13 @@ const bootSocket = async () => {
       if (manualDisconnect) {
         status = "disconnected";
         lastError = "";
+        setProgress(0, "Disconnected");
         return;
       }
 
       status = "initializing";
       lastError = "";
+      setProgress(28, "Reconnecting to WhatsApp...");
       scheduleReconnect();
     }
   });
@@ -333,9 +392,11 @@ app.get("/status", async (req, res) => {
 
 app.post("/connect", async (req, res) => {
   if (status !== "ready" && !isBooting) {
+    setProgress(12, "Starting WhatsApp session...");
     bootSocket().catch((err) => {
       status = "error";
       lastError = err?.message || "Failed to initialize WhatsApp session.";
+      setProgress(0, "Connection failed");
       isBooting = false;
     });
   }
@@ -355,8 +416,10 @@ app.post("/disconnect", async (req, res) => {
   await closeSocketSafely();
   status = "disconnected";
   qrDataUrl = null;
+  qrGeneratedAt = null;
   info = null;
   lastError = "";
+  setProgress(0, "Disconnected");
   res.status(200).json(await getStatusPayload());
 });
 
@@ -370,8 +433,10 @@ app.post("/reset-session", async (req, res) => {
   recentIncoming.length = 0;
   status = "disconnected";
   qrDataUrl = null;
+  qrGeneratedAt = null;
   info = null;
   lastError = "";
+  setProgress(0, "Session reset");
   res.status(200).json(await getStatusPayload());
 });
 

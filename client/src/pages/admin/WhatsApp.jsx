@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-unused-vars
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     MessageCircle,
     QrCode,
@@ -40,28 +40,101 @@ const STATUS_META = {
     ready: { label: 'Connected', tone: 'success' },
     authenticated: { label: 'Authenticating...', tone: 'info' },
     qr: { label: 'Scan QR Code', tone: 'warning' },
-    initializing: { label: 'Starting Browser...', tone: 'info' },
+    initializing: { label: 'Generating QR...', tone: 'info' },
     error: { label: 'Error', tone: 'danger' },
     disconnected: { label: 'Disconnected', tone: 'neutral' },
 };
 
+const QR_STEPS = [
+    { label: 'Session', min: 10 },
+    { label: 'Protocol', min: 35 },
+    { label: 'Handshake', min: 62 },
+    { label: 'QR Ready', min: 100 },
+];
+
 const WhatsApp = () => {
     const [tab, setTab] = useState('send');
     const [pollMs, setPollMs] = useState(5000);
+    const [displayProgress, setDisplayProgress] = useState(0);
+    const [elapsedSec, setElapsedSec] = useState(0);
+    const [bootRequested, setBootRequested] = useState(false);
+    const awaitingFreshQrRef = useRef(false);
+    const prevQrRef = useRef(null);
 
     const { data: statusData, refetch: refetchStatus } = useGetWhatsAppStatusQuery(undefined, {
         pollingInterval: pollMs,
     });
     const status = statusData?.status || 'disconnected';
     const isConnected = status === 'ready';
+    const isCloudBaileys = statusData?.provider === 'baileys-render';
 
     useEffect(() => {
-        if (status === 'initializing' || status === 'qr' || status === 'authenticated') {
-            setPollMs(2500);
+        if (status === 'initializing' || status === 'qr' || status === 'authenticated' || bootRequested) {
+            setPollMs(1000);
         } else {
             setPollMs(10000);
         }
-    }, [status]);
+    }, [status, bootRequested]);
+
+    const isGeneratingQr = bootRequested || status === 'initializing' || status === 'authenticated';
+    const serverProgress = Number(statusData?.progress);
+
+    useEffect(() => {
+        const currentQr = statusData?.qrDataUrl || null;
+        if (status === 'ready') {
+            awaitingFreshQrRef.current = false;
+            prevQrRef.current = null;
+            setBootRequested(false);
+            setDisplayProgress(100);
+            return;
+        }
+        if (status === 'initializing' || status === 'authenticated') {
+            awaitingFreshQrRef.current = false;
+        }
+        if (status === 'qr') {
+            if (awaitingFreshQrRef.current && currentQr === prevQrRef.current) {
+                // Waiting for refreshed QR to replace the previous image
+            } else {
+                awaitingFreshQrRef.current = false;
+                prevQrRef.current = currentQr;
+                setBootRequested(false);
+                setDisplayProgress(100);
+                return;
+            }
+        }
+        if (status === 'error' || (status === 'disconnected' && !bootRequested)) {
+            awaitingFreshQrRef.current = false;
+            setDisplayProgress(0);
+            setElapsedSec(0);
+            return;
+        }
+
+        if (!isGeneratingQr) return;
+
+        const targetBase = Number.isFinite(serverProgress) && serverProgress > 0 ? serverProgress : 18;
+        setDisplayProgress((prev) => Math.max(prev, Math.min(94, targetBase)));
+
+        const ticker = setInterval(() => {
+            setElapsedSec((s) => s + 1);
+            setDisplayProgress((prev) => {
+                const floor = Number.isFinite(serverProgress) && serverProgress > 0 ? serverProgress : 18;
+                const nextFloor = Math.max(prev, floor);
+                const ceiling = Math.min(94, Math.max(floor + 14, 88));
+                if (nextFloor >= ceiling) return Math.min(94, nextFloor);
+                return Math.min(ceiling, nextFloor + 2);
+            });
+        }, 1000);
+
+        return () => clearInterval(ticker);
+    }, [isGeneratingQr, status, statusData?.qrDataUrl, serverProgress, bootRequested]);
+
+    useEffect(() => {
+        if (status === 'error' || status === 'disconnected') {
+            if (bootRequested && statusData?.lastError) {
+                setBootRequested(false);
+            }
+        }
+    }, [status, statusData?.lastError, bootRequested]);
 
     const { data: chats = [], refetch: refetchChats } = useGetWhatsAppChatsQuery(undefined, {
         skip: !isConnected,
@@ -100,17 +173,29 @@ const WhatsApp = () => {
     const statusInfo = STATUS_META[status] || STATUS_META.disconnected;
 
     const handleConnect = async () => {
+        if (status === 'qr') {
+            prevQrRef.current = statusData?.qrDataUrl || null;
+            awaitingFreshQrRef.current = true;
+        }
+        setBootRequested(true);
+        setElapsedSec(0);
+        setDisplayProgress(10);
         try {
             await connectWA().unwrap();
-            toast.info('Launching WhatsApp Web session — QR code will appear in a few seconds.');
-            setPollMs(2000);
+            toast.info('Generating WhatsApp QR code...');
+            setPollMs(1000);
             refetchStatus();
         } catch (err) {
+            awaitingFreshQrRef.current = false;
+            setBootRequested(false);
+            setDisplayProgress(0);
             toast.error(err?.data?.message || 'Failed to start WhatsApp session.');
         }
     };
 
     const handleDisconnect = async () => {
+        setBootRequested(false);
+        setDisplayProgress(0);
         try {
             await disconnectWA().unwrap();
             toast.success('WhatsApp disconnected.');
@@ -120,6 +205,8 @@ const WhatsApp = () => {
     };
 
     const handleReset = async () => {
+        setBootRequested(false);
+        setDisplayProgress(0);
         try {
             await resetSession().unwrap();
             setResetConfirmOpen(false);
@@ -218,7 +305,7 @@ const WhatsApp = () => {
     return (
         <div className="space-y-6">
             <AdminPageHeader
-                eyebrow="whatsapp-web.js Integration"
+                eyebrow={isCloudBaileys ? '24/7 Baileys Cloud + MongoDB' : 'whatsapp-web.js Integration'}
                 title="WhatsApp Studio"
                 subtitle="Link WhatsApp via QR code, send direct or bulk messages with {name} personalization, manage templates, and reply to live chats."
                 actions={
@@ -229,10 +316,10 @@ const WhatsApp = () => {
                                     isConnected ? 'bg-emerald-400 animate-pulse' : status === 'qr' ? 'bg-amber-400' : 'bg-current opacity-60'
                                 }`}
                             />
-                            {statusInfo.label}
+                            {isGeneratingQr ? `${displayProgress}% · ${statusInfo.label}` : statusInfo.label}
                         </StatusBadge>
                         <button type="button" onClick={() => refetchStatus()} className="adm-btn-ghost !py-2 !px-3" title="Refresh status">
-                            <RefreshCw size={14} />
+                            <RefreshCw size={14} className={isGeneratingQr ? 'animate-spin' : ''} />
                         </button>
                     </div>
                 }
@@ -249,16 +336,22 @@ const WhatsApp = () => {
                                     ? `Connected as ${statusData?.info?.pushname || 'WhatsApp User'}`
                                     : status === 'qr'
                                     ? 'Scan the QR Code with WhatsApp on your phone'
-                                    : status === 'initializing'
-                                    ? 'Starting WhatsApp Web headless session...'
+                                    : isGeneratingQr
+                                    ? statusData?.stage || 'Generating WhatsApp QR code...'
                                     : 'Link your WhatsApp Account'}
                             </span>
                         </div>
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--adm-muted)' }}>
                             {isConnected
-                                ? `Phone: +${statusData?.info?.phone || 'Linked'} · Session saved locally via LocalAuth. You can now send messages, run broadcasts, and browse live chats.`
+                                ? `Phone: +${statusData?.info?.phone || 'Linked'} · ${
+                                      isCloudBaileys
+                                          ? 'Session persisted in MongoDB (24/7 cloud active).'
+                                          : 'Session saved locally via LocalAuth.'
+                                  } You can now send messages, run broadcasts, and browse live chats.`
                                 : status === 'qr'
                                 ? 'Open WhatsApp on your phone → Linked Devices → Link a Device → Point your camera at the QR code.'
+                                : isCloudBaileys
+                                ? 'Powered by Baileys cloud service with MongoDB session persistence. Click Connect WhatsApp to generate a live QR code (no Chrome required).'
                                 : 'Powered by whatsapp-web.js with LocalAuth persistence. Click Connect to launch the session and generate a QR code. (Requires Chrome/Edge on the host server.)'}
                         </p>
                         {statusData?.lastError && (
@@ -270,13 +363,13 @@ const WhatsApp = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        {!isConnected && status !== 'initializing' && status !== 'authenticated' && (
+                        {!isConnected && !isGeneratingQr && (
                             <button type="button" onClick={handleConnect} disabled={isConnecting} className="adm-btn-primary">
                                 <QrCode size={15} />
-                                <span>{isConnecting ? 'Starting...' : status === 'qr' ? 'Refresh Session' : 'Connect WhatsApp'}</span>
+                                <span>{isConnecting ? 'Starting...' : status === 'qr' ? 'Refresh QR' : 'Connect WhatsApp'}</span>
                             </button>
                         )}
-                        {(isConnected || status === 'qr' || status === 'initializing' || status === 'authenticated') && (
+                        {(isConnected || status === 'qr' || isGeneratingQr) && (
                             <button type="button" onClick={handleDisconnect} disabled={isDisconnecting} className="adm-btn-ghost">
                                 <Power size={14} />
                                 <span>Disconnect</span>
@@ -289,14 +382,65 @@ const WhatsApp = () => {
                     </div>
                 </div>
 
+                {/* Live QR Generation Progress Loader */}
+                {isGeneratingQr && (!statusData?.qrDataUrl || awaitingFreshQrRef.current) && (
+                    <div className="mt-5 pt-5 border-t space-y-3" style={{ borderColor: 'var(--adm-border)' }}>
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 text-xs font-bold">
+                                <RefreshCw size={14} className="animate-spin" style={{ color: 'var(--adm-accent)' }} />
+                                <span>{statusData?.stage || 'Connecting to WhatsApp service...'}</span>
+                            </div>
+                            <div className="flex items-center gap-2 adm-mono text-xs font-bold">
+                                <span style={{ color: 'var(--adm-muted)' }}>{elapsedSec}s</span>
+                                <span style={{ color: 'var(--adm-accent)' }}>{displayProgress}%</span>
+                            </div>
+                        </div>
+                        <div
+                            className="w-full h-2.5 rounded-full overflow-hidden border"
+                            style={{ background: 'var(--adm-surface-2)', borderColor: 'var(--adm-border)' }}
+                        >
+                            <div
+                                className="h-full rounded-full transition-all duration-500 ease-out"
+                                style={{
+                                    width: `${displayProgress}%`,
+                                    background: 'var(--adm-accent)',
+                                }}
+                            />
+                        </div>
+                        <div className="grid grid-cols-4 gap-2 pt-1">
+                            {QR_STEPS.map((step) => {
+                                const done = displayProgress >= step.min;
+                                return (
+                                    <div
+                                        key={step.label}
+                                        className="flex items-center gap-1.5 text-[11px] font-semibold"
+                                        style={{ color: done ? 'var(--adm-ink)' : 'var(--adm-muted)' }}
+                                    >
+                                        <span
+                                            className="w-2 h-2 rounded-full shrink-0"
+                                            style={{
+                                                background: done ? 'var(--adm-accent)' : 'var(--adm-border)',
+                                            }}
+                                        />
+                                        <span className="truncate">{step.label}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+
                 {/* QR Display */}
-                {status === 'qr' && statusData?.qrDataUrl && (
+                {status === 'qr' && statusData?.qrDataUrl && !awaitingFreshQrRef.current && (
                     <div className="mt-5 pt-5 border-t flex flex-col sm:flex-row items-center gap-5" style={{ borderColor: 'var(--adm-border)' }}>
-                        <div className="p-3 rounded-2xl bg-white shadow-lg border">
+                        <div className="p-3 rounded-2xl bg-white shadow-lg border shrink-0">
                             <img src={statusData.qrDataUrl} alt="WhatsApp QR Code" className="w-52 h-52 object-contain" />
                         </div>
-                        <div className="space-y-1.5 text-xs" style={{ color: 'var(--adm-muted)' }}>
-                            <div className="text-sm font-extrabold" style={{ color: 'var(--adm-ink)' }}>How to connect:</div>
+                        <div className="space-y-2 text-xs" style={{ color: 'var(--adm-muted)' }}>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-extrabold" style={{ color: 'var(--adm-ink)' }}>How to connect:</span>
+                                <StatusBadge tone="success">100% QR Ready</StatusBadge>
+                            </div>
                             <p>1. Open WhatsApp on your mobile phone.</p>
                             <p>2. Tap Menu (⋮) or Settings → <strong style={{ color: 'var(--adm-ink)' }}>Linked Devices</strong>.</p>
                             <p>3. Tap <strong style={{ color: 'var(--adm-ink)' }}>Link a Device</strong> and scan this QR code.</p>
@@ -667,7 +811,11 @@ const WhatsApp = () => {
                 onConfirm={handleReset}
                 loading={isResetting}
                 title="Reset WhatsApp Session"
-                message="This will disconnect WhatsApp and delete the saved LocalAuth session so you can link a new phone by scanning a fresh QR code."
+                message={
+                    isCloudBaileys
+                        ? 'This will disconnect WhatsApp and delete the saved MongoDB session so you can link a new phone by scanning a fresh QR code.'
+                        : 'This will disconnect WhatsApp and delete the saved LocalAuth session so you can link a new phone by scanning a fresh QR code.'
+                }
                 confirmText="Reset Session"
             />
         </div>
