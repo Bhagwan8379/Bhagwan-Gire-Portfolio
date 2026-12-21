@@ -18,6 +18,7 @@ import {
     useUpdateSiteSettingsMutation,
 } from '../../redux/api/adminExtendedApi';
 import { AdminPageHeader, StatusBadge } from './components/AdminPrimitives';
+import { THEME_CATALOG, getEnabledThemeIds } from '../../themes/themeVisibility';
 
 const Settings = () => {
     const { data: settings, isLoading } = useGetSiteSettingsQuery();
@@ -37,6 +38,10 @@ const Settings = () => {
                 features: {
                     ...(settings.features || {}),
                     enableIntroAudio: settings.features?.enableIntroAudio !== false,
+                    enabledThemes: getEnabledThemeIds(settings.features),
+                    defaultLayout: getEnabledThemeIds(settings.features).includes(settings.features?.defaultLayout)
+                        ? settings.features.defaultLayout
+                        : getEnabledThemeIds(settings.features)[0],
                 },
             });
         }
@@ -47,6 +52,31 @@ const Settings = () => {
             ...prev,
             [section]: { ...(prev?.[section] || {}), [key]: val },
         }));
+    };
+
+    const toggleThemeVisibility = (themeId) => {
+        setForm((prev) => {
+            const current = getEnabledThemeIds(prev?.features);
+            const exists = current.includes(themeId);
+            if (exists && current.length <= 1) {
+                toast.error('At least one theme must stay visible.');
+                return prev;
+            }
+            const nextEnabled = exists
+                ? current.filter((id) => id !== themeId)
+                : THEME_CATALOG.map((t) => t.id).filter((id) => id === themeId || current.includes(id));
+            const nextDefault = nextEnabled.includes(prev?.features?.defaultLayout)
+                ? prev.features.defaultLayout
+                : nextEnabled[0];
+            return {
+                ...prev,
+                features: {
+                    ...(prev?.features || {}),
+                    enabledThemes: nextEnabled,
+                    defaultLayout: nextDefault,
+                },
+            };
+        });
     };
 
     const handleSave = async (e) => {
@@ -246,6 +276,71 @@ const Settings = () => {
                                 />
                             </div>
                         )}
+
+                        <div className="pt-4 border-t space-y-4" style={{ borderColor: 'var(--adm-border)' }}>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 className="text-sm font-extrabold">Visible Portfolio Themes</h3>
+                                    <p className="text-xs mt-0.5" style={{ color: 'var(--adm-muted)' }}>
+                                        Choose which themes visitors can see and switch between on the live portfolio website.
+                                    </p>
+                                </div>
+                                <StatusBadge tone="accent">
+                                    {getEnabledThemeIds(form.features).length} / {THEME_CATALOG.length} visible
+                                </StatusBadge>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {THEME_CATALOG.map((theme) => {
+                                    const checked = getEnabledThemeIds(form.features).includes(theme.id);
+                                    return (
+                                        <label
+                                            key={theme.id}
+                                            className="flex items-start justify-between gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors"
+                                            style={{
+                                                background: checked ? 'var(--adm-accent-soft)' : 'var(--adm-surface-2)',
+                                                borderColor: checked ? 'var(--adm-border-strong)' : 'var(--adm-border)',
+                                            }}
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-bold">{theme.label}</span>
+                                                    <span className="adm-mono text-[9.5px] uppercase opacity-70">{theme.shortTag}</span>
+                                                </div>
+                                                <p className="text-[11px] mt-0.5" style={{ color: 'var(--adm-muted)' }}>
+                                                    {theme.desc}
+                                                </p>
+                                            </div>
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() => toggleThemeVisibility(theme.id)}
+                                                className="w-4 h-4 mt-0.5 shrink-0 accent-[var(--adm-accent)]"
+                                            />
+                                        </label>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="max-w-xs">
+                                <label className="block text-xs font-semibold mb-1.5">Default Theme (for new or fallback visitors)</label>
+                                <select
+                                    value={
+                                        getEnabledThemeIds(form.features).includes(form.features.defaultLayout)
+                                            ? form.features.defaultLayout
+                                            : getEnabledThemeIds(form.features)[0]
+                                    }
+                                    onChange={(e) => updateSection('features', 'defaultLayout', e.target.value)}
+                                    className="adm-input"
+                                >
+                                    {THEME_CATALOG.filter((t) => getEnabledThemeIds(form.features).includes(t.id)).map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                            {t.label} ({t.shortTag})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
                     </div>
                 )}
 

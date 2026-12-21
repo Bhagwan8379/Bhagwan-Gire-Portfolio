@@ -27,6 +27,8 @@ exports.getSettings = expressAsyncHandler(async (req, res) => {
     res.status(200).json({ success: true, result: settings });
 });
 
+const VALID_THEMES = ["Layout1", "Layout6", "Layout7", "Layout8"];
+
 exports.updateSettings = expressAsyncHandler(async (req, res) => {
     const settings = await ensureGlobalSettings();
     const { profile, socials, seo, features } = req.body;
@@ -34,7 +36,22 @@ exports.updateSettings = expressAsyncHandler(async (req, res) => {
     if (profile) settings.profile = { ...settings.profile.toObject(), ...profile };
     if (socials) settings.socials = { ...settings.socials.toObject(), ...socials };
     if (seo) settings.seo = { ...settings.seo.toObject(), ...seo };
-    if (features) settings.features = { ...settings.features.toObject(), ...features };
+    if (features) {
+        const nextFeatures = { ...settings.features.toObject(), ...features };
+        if (Array.isArray(features.enabledThemes)) {
+            const cleaned = Array.from(
+                new Set(features.enabledThemes.filter((id) => VALID_THEMES.includes(id)))
+            );
+            if (cleaned.length === 0) {
+                return res.status(400).json({ message: "At least one theme must remain enabled." });
+            }
+            nextFeatures.enabledThemes = cleaned;
+            if (!cleaned.includes(nextFeatures.defaultLayout)) {
+                nextFeatures.defaultLayout = cleaned[0];
+            }
+        }
+        settings.features = nextFeatures;
+    }
 
     await settings.save();
     await logActivity({

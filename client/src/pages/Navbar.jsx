@@ -32,7 +32,10 @@ const EDITIONS = [
     { id: 'Layout8', label: 'Editorial Studio', tag: 'Clean Light' },
 ];
 
-const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage }) => {
+const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage, enabledThemes }) => {
+    const availableEditions = Array.isArray(enabledThemes) && enabledThemes.length > 0
+        ? EDITIONS.filter((ed) => enabledThemes.includes(ed.id))
+        : EDITIONS;
     const [activeTab, setActiveTab] = useState('home');
     const [scrollProgress, setScrollProgress] = useState(0);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -120,7 +123,7 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage }) => {
                 Themes
             </div>
             <div className="space-y-0.5">
-                {EDITIONS.map((ed) => {
+                {availableEditions.map((ed) => {
                     const active = currentLayout === ed.id;
                     return (
                         <button
@@ -246,27 +249,29 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage }) => {
                                 <span>K</span>
                             </button>
 
-                            <div ref={desktopThemeRef} className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => setThemeOpen((prev) => !prev)}
-                                    aria-expanded={themeOpen}
-                                    className="a3-chrome-btn !py-1.5 !px-3.5"
-                                >
-                                    <Palette size={13} style={{ color: 'var(--a3-accent)' }} />
-                                    <span>Themes</span>
-                                    <ChevronDown
-                                        size={12}
-                                        className={`transition-transform duration-200 ${
-                                            themeOpen ? 'rotate-180' : ''
-                                        }`}
-                                    />
-                                </button>
+                            {availableEditions.length > 1 && (
+                                <div ref={desktopThemeRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setThemeOpen((prev) => !prev)}
+                                        aria-expanded={themeOpen}
+                                        className="a3-chrome-btn !py-1.5 !px-3.5"
+                                    >
+                                        <Palette size={13} style={{ color: 'var(--a3-accent)' }} />
+                                        <span>Themes</span>
+                                        <ChevronDown
+                                            size={12}
+                                            className={`transition-transform duration-200 ${
+                                                themeOpen ? 'rotate-180' : ''
+                                            }`}
+                                        />
+                                    </button>
 
-                                <AnimatePresence>
-                                    {themeOpen && renderCompactThemeMenu()}
-                                </AnimatePresence>
-                            </div>
+                                    <AnimatePresence>
+                                        {themeOpen && renderCompactThemeMenu()}
+                                    </AnimatePresence>
+                                </div>
+                            )}
 
                             <button
                                 type="button"
@@ -298,28 +303,30 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage }) => {
 
                         {/* Mobile Controls */}
                         <div className="flex md:hidden items-center gap-1.5 shrink-0">
-                            <div ref={mobileThemeRef} className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => setThemeOpen((prev) => !prev)}
-                                    aria-label="Choose Portfolio Theme"
-                                    aria-expanded={themeOpen}
-                                    className="px-2.5 h-9 rounded-full border flex items-center gap-1 a3-mono text-[10px] uppercase font-semibold cursor-pointer"
-                                    style={{
-                                        borderColor: themeOpen
-                                            ? 'var(--a3-accent)'
-                                            : 'var(--a3-hair)',
-                                        color: 'var(--a3-accent)',
-                                    }}
-                                >
-                                    <Palette size={13} />
-                                    <span>Theme</span>
-                                </button>
+                            {availableEditions.length > 1 && (
+                                <div ref={mobileThemeRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setThemeOpen((prev) => !prev)}
+                                        aria-label="Choose Portfolio Theme"
+                                        aria-expanded={themeOpen}
+                                        className="px-2.5 h-9 rounded-full border flex items-center gap-1 a3-mono text-[10px] uppercase font-semibold cursor-pointer"
+                                        style={{
+                                            borderColor: themeOpen
+                                                ? 'var(--a3-accent)'
+                                                : 'var(--a3-hair)',
+                                            color: 'var(--a3-accent)',
+                                        }}
+                                    >
+                                        <Palette size={13} />
+                                        <span>Theme</span>
+                                    </button>
 
-                                <AnimatePresence>
-                                    {themeOpen && renderCompactThemeMenu()}
-                                </AnimatePresence>
-                            </div>
+                                    <AnimatePresence>
+                                        {themeOpen && renderCompactThemeMenu()}
+                                    </AnimatePresence>
+                                </div>
+                            )}
 
                             <button
                                 type="button"
@@ -425,6 +432,7 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage }) => {
                 isDark={isDark}
                 setIsDark={setIsDark}
                 LayoutChanage={LayoutChanage}
+                enabledThemes={enabledThemes}
                 jumpTo={jumpTo}
             />
         </>

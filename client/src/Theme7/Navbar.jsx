@@ -11,7 +11,10 @@ const THEME_OPTIONS = [
   { key: 'Layout8', label: 'Editorial Studio', tag: 'Clean Light' },
 ];
 
-const NavbarTheme7 = ({ LayoutChanage, layout }) => {
+const NavbarTheme7 = ({ LayoutChanage, layout, enabledThemes }) => {
+  const availableThemes = Array.isArray(enabledThemes) && enabledThemes.length > 0
+    ? THEME_OPTIONS.filter((opt) => enabledThemes.includes(opt.key))
+    : THEME_OPTIONS;
   const { introDone, portfolioData, inkHex } = useInk();
   const [scrolled, setScrolled] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -112,6 +115,7 @@ const NavbarTheme7 = ({ LayoutChanage, layout }) => {
 
         {/* Right: compact Theme Switcher + Let's talk pill */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {availableThemes.length > 1 && (
           <div className="relative" ref={dropRef}>
             <button
               type="button"
@@ -135,7 +139,7 @@ const NavbarTheme7 = ({ LayoutChanage, layout }) => {
                 <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#6c675d]">
                   Themes
                 </div>
-                {THEME_OPTIONS.map((opt) => {
+                {availableThemes.map((opt) => {
                   const active = (layout || 'Layout7') === opt.key;
                   return (
                     <button
@@ -162,6 +166,7 @@ const NavbarTheme7 = ({ LayoutChanage, layout }) => {
               </div>
             )}
           </div>
+          )}
 
           <button
             type="button"

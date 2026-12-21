@@ -21,7 +21,10 @@ const LAYOUTS = [
     { key: 'Layout8', label: 'Editorial Studio ✦' },
 ];
 
-const NavbarTheme6 = ({ LayoutChanage, layout }) => {
+const NavbarTheme6 = ({ LayoutChanage, layout, enabledThemes }) => {
+    const availableLayouts = Array.isArray(enabledThemes) && enabledThemes.length > 0
+        ? LAYOUTS.filter((item) => enabledThemes.includes(item.key))
+        : LAYOUTS;
     const [mobileOpen, setMobileOpen] = useState(false);
     const [themeOpen, setThemeOpen] = useState(false);
     const [activeLink, setActiveLink] = useState('ob-home');
@@ -270,6 +273,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout }) => {
                         </a>
 
                         {/* Theme Switcher */}
+                        {availableLayouts.length > 1 && (
                         <div id="ob-theme-drop" style={{ position: 'relative' }}>
                             <button
                                 onClick={() => setThemeOpen(v => !v)}
@@ -331,7 +335,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout }) => {
                                     }}>
                                         Select Theme
                                     </p>
-                                    {LAYOUTS.map(({ key, label }) => (
+                                    {availableLayouts.map(({ key, label }) => (
                                         <button
                                             key={key}
                                             onClick={() => { LayoutChanage(key); setThemeOpen(false); }}
@@ -381,6 +385,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout }) => {
                                 </div>
                             )}
                         </div>
+                        )}
                     </div>
 
                     {/* ── Mobile: Hamburger only ── */}
@@ -493,6 +498,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout }) => {
                 </a>
 
                 {/* Theme switcher */}
+                {availableLayouts.length > 1 && (
                 <div style={{ textAlign: 'center' }}>
                     <p style={{
                         fontFamily: 'var(--ob-font-mono)',
@@ -511,7 +517,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout }) => {
                         gap: '8px',
                         maxWidth: '320px',
                     }}>
-                        {LAYOUTS.map(({ key, label }) => (
+                        {availableLayouts.map(({ key, label }) => (
                             <button
                                 key={key}
                                 onClick={() => { LayoutChanage(key); setMobileOpen(false); }}
@@ -534,6 +540,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout }) => {
                         ))}
                     </div>
                 </div>
+                )}
             </div>
         </>
     );

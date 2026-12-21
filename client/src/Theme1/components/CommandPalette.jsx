@@ -8,9 +8,14 @@ import { A3_PROFILE } from '../data/portfolioData';
 /**
  * Ctrl+K Quick Search & Navigation Menu (Thinking Gods Navigation Bar Search reference).
  */
-const CommandPalette = ({ open, onClose, isDark, setIsDark, LayoutChanage, jumpTo }) => {
+const CommandPalette = ({ open, onClose, isDark, setIsDark, LayoutChanage, enabledThemes, jumpTo }) => {
     const [query, setQuery] = useState('');
     const [copied, setCopied] = useState(false);
+    const themeOptions = [
+        { id: 'Layout6', label: 'Theme: Obsidian Codex' },
+        { id: 'Layout7', label: 'Theme: Ink Portfolio' },
+        { id: 'Layout8', label: 'Theme: Editorial Studio' },
+    ].filter((t) => !Array.isArray(enabledThemes) || enabledThemes.includes(t.id));
 
     useEffect(() => {
         if (!open) {
@@ -53,9 +58,13 @@ const CommandPalette = ({ open, onClose, isDark, setIsDark, LayoutChanage, jumpT
                 onClose();
             },
         },
-        { group: 'Theme', label: 'Theme: Obsidian Codex', run: () => { LayoutChanage?.('Layout6'); onClose(); } },
-        { group: 'Theme', label: 'Theme: Ink Portfolio', run: () => { LayoutChanage?.('Layout7'); onClose(); } },
-        { group: 'Theme', label: 'Theme: Editorial Studio', run: () => { LayoutChanage?.('Layout8'); onClose(); } },
+        ...(Array.isArray(enabledThemes) && enabledThemes.length <= 1
+            ? []
+            : themeOptions.map((t) => ({
+                group: 'Theme',
+                label: t.label,
+                run: () => { LayoutChanage?.(t.id); onClose(); },
+            }))),
     ];
 
     const filtered = actions.filter(

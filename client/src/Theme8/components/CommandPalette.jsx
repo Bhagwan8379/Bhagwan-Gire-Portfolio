@@ -36,7 +36,7 @@ const THEME_COMMANDS = [
 /**
  * Studio Command Palette (Ctrl+K / Cmd+K) inspired by Thinking Gods' global search pill.
  */
-const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayout }) => {
+const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayout, enabledThemes }) => {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef(null);
@@ -87,14 +87,16 @@ const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayou
         icon: FileText,
         action: () => window.open(Resume, '_blank', 'noopener,noreferrer'),
       },
-      ...THEME_COMMANDS.map((t) => ({
-        id: `theme-${t.key}`,
-        group: 'Themes',
-        label: t.label,
-        badge: currentLayout === t.key ? 'ACTIVE' : 'SWITCH',
-        icon: Layers,
-        action: () => LayoutChanage?.(t.key),
-      })),
+      ...(Array.isArray(enabledThemes) && enabledThemes.length <= 1
+        ? []
+        : THEME_COMMANDS.filter((t) => !Array.isArray(enabledThemes) || enabledThemes.includes(t.key)).map((t) => ({
+            id: `theme-${t.key}`,
+            group: 'Themes',
+            label: t.label,
+            badge: currentLayout === t.key ? 'ACTIVE' : 'SWITCH',
+            icon: Layers,
+            action: () => LayoutChanage?.(t.key),
+          }))),
     ];
 
     if (!q) return list;
@@ -104,7 +106,7 @@ const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayou
         item.group.toLowerCase().includes(q) ||
         item.badge.toLowerCase().includes(q)
     );
-  }, [query, onNavigate, LayoutChanage, currentLayout]);
+  }, [query, onNavigate, LayoutChanage, currentLayout, enabledThemes]);
 
   useEffect(() => {
     setActiveIdx(0);

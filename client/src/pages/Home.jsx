@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { changeLayout } from '../redux/slice/authSlice';
 import { useGetPublicPortfolioQuery, useTrackAnalyticsEventMutation } from '../redux/api/adminExtendedApi';
 import { getTheme } from '../themes/themeRegistry';
+import { getEnabledThemeIds, resolveAllowedLayout } from '../themes/themeVisibility';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -27,6 +28,10 @@ const Home = () => {
     });
     const features = publicData?.settings?.features || {};
     const seo = publicData?.settings?.seo || {};
+    const enabledThemes = getEnabledThemeIds(features);
+    const activeLayout = publicData?.settings?.features
+        ? resolveAllowedLayout(layout, features)
+        : (layout || 'Layout1');
     const cachedIntroAudio = (() => {
         try {
             return localStorage.getItem('pf_intro_audio_enabled') !== 'false';
@@ -39,10 +44,11 @@ const Home = () => {
         : cachedIntroAudio;
 
     // Get current theme components
-    const Theme = getTheme(layout);
+    const Theme = getTheme(activeLayout);
     const { Navbar, Hero, About, Projects, Contact, Footer } = Theme;
 
     const LayoutChanage = (arg) => {
+        if (!enabledThemes.includes(arg)) return;
         dispatch(changeLayout(arg))
         try {
             trackEvent({ type: 'theme_switch', path: '/', label: arg, theme: arg }).unwrap().catch(() => { });
@@ -50,6 +56,18 @@ const Home = () => {
             // silent telemetry failure
         }
     }
+
+    // Automatically move visitors off hidden themes or apply default theme once settings load
+    useEffect(() => {
+        if (!publicData?.settings?.features) return;
+        if (!layout && activeLayout !== 'Layout1') {
+            dispatch(changeLayout(activeLayout));
+            return;
+        }
+        if (layout && !enabledThemes.includes(layout)) {
+            dispatch(changeLayout(activeLayout));
+        }
+    }, [publicData?.settings?.features, layout, activeLayout, enabledThemes, dispatch]);
 
     // Track real portfolio page view once per load
     useEffect(() => {
@@ -79,7 +97,7 @@ const Home = () => {
             typeof window !== 'undefined' &&
             window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-        if ((!layout || layout === 'Layout1' || layout === 'Layout6' || layout === 'Layout8') && !prefersReducedMotion) {
+        if ((activeLayout === 'Layout1' || activeLayout === 'Layout6' || activeLayout === 'Layout8') && !prefersReducedMotion) {
             const lenis = new Lenis({
                 duration: 1.2,
                 easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -102,20 +120,20 @@ const Home = () => {
                 gsap.ticker.remove(tick);
             };
         }
-    }, [layout]);
+    }, [activeLayout]);
 
     useEffect(() => {
         // Remove all theme-specific classes first
         document.body.classList.remove('theme-atelier3d', 'theme-precision', 'theme-obsidian', 'theme-aura', 'theme-ink', 'theme-living-universe');
 
         // Set base class and add layout-specific class
-        document.body.className = layout === 'Layout7' ? 'light' : (isDark ? 'dark' : 'light');
+        document.body.className = activeLayout === 'Layout7' ? 'light' : (isDark ? 'dark' : 'light');
 
-        if (!layout || layout === 'Layout1') document.body.classList.add('theme-atelier3d');
-        if (layout === 'Layout6') document.body.classList.add('theme-obsidian');
-        if (layout === 'Layout7') document.body.classList.add('theme-ink');
-        if (layout === 'Layout8') document.body.classList.add('theme-living-universe');
-    }, [isDark, layout]);
+        if (activeLayout === 'Layout1') document.body.classList.add('theme-atelier3d');
+        if (activeLayout === 'Layout6') document.body.classList.add('theme-obsidian');
+        if (activeLayout === 'Layout7') document.body.classList.add('theme-ink');
+        if (activeLayout === 'Layout8') document.body.classList.add('theme-living-universe');
+    }, [isDark, activeLayout]);
 
     useEffect(() => {
         if (!publicData?.settings?.features) return;
@@ -150,7 +168,7 @@ const Home = () => {
     useEffect(() => {
         window.scrollTo(0, 0);
         ScrollTrigger.refresh();
-    }, [layout]);
+    }, [activeLayout]);
 
     useEffect(() => {
         if (!publicData) return undefined;
@@ -158,13 +176,13 @@ const Home = () => {
         return () => window.clearTimeout(id);
     }, [publicData]);
 
-    const isInkTheme = layout === 'Layout7';
+    const isInkTheme = activeLayout === 'Layout7';
 
     const wrapperClass = isInkTheme
         ? 'min-h-screen bg-[#f6f2e9] text-[#16161a]'
-        : layout === 'Layout8'
+        : activeLayout === 'Layout8'
             ? 'min-h-screen bg-[#f1f1f1] text-[#2b2b2b]'
-            : !layout || layout === 'Layout1'
+            : activeLayout === 'Layout1'
                 ? `min-h-screen transition-colors duration-300 ${isDark ? 'bg-[#0a0c12] text-[#f4f4f6]' : 'bg-[#f6f4ef] text-[#17181c]'}`
                 : `min-h-screen transition-colors duration-300 ${isDark ? 'bg-black text-white' : 'bg-white text-gray-900'}`;
 
@@ -182,7 +200,7 @@ const Home = () => {
             <div className={wrapperClass}>
                 {maintenanceBanner}
                 <InkShell>
-                    <Navbar themelayout={layout} layout={layout} LayoutChanage={LayoutChanage} isDark={false} setIsDark={setIsDark} />
+                    <Navbar themelayout={activeLayout} layout={activeLayout} LayoutChanage={LayoutChanage} enabledThemes={enabledThemes} isDark={false} setIsDark={setIsDark} />
                     <Hero isDark={false} />
                     <About isDark={false} />
                     {features.showProjects !== false && <Projects isDark={false} />}
@@ -197,18 +215,18 @@ const Home = () => {
         <div className={wrapperClass}>
             {showIntro && (
                 <PortfolioIntro
-                    layout={layout || 'Layout1'}
+                    layout={activeLayout}
                     audioEnabled={introAudioEnabled}
                     onComplete={() => setShowIntro(false)}
                 />
             )}
             {maintenanceBanner}
-            <Navbar themelayout={layout} layout={layout} LayoutChanage={LayoutChanage} isDark={isDark} setIsDark={setIsDark} />
+            <Navbar themelayout={activeLayout} layout={activeLayout} LayoutChanage={LayoutChanage} enabledThemes={enabledThemes} isDark={isDark} setIsDark={setIsDark} />
             <Hero isDark={isDark} />
             <About isDark={isDark} />
             {features.showProjects !== false && <Projects isDark={isDark} />}
             <Suspense fallback={null}>
-                <PortfolioShowcase layout={layout || 'Layout1'} isDark={isDark} data={publicData} />
+                <PortfolioShowcase layout={activeLayout} isDark={isDark} data={publicData} />
             </Suspense>
             {features.enableContactForm !== false && <Contact isDark={isDark} />}
             <Footer isDark={isDark} />

@@ -43,6 +43,10 @@ const siteSettingsSchema = new mongoose.Schema({
         maintenanceMessage: { type: String, default: "Portfolio is currently receiving an upgrade. Back shortly!" },
         defaultLayout: { type: String, default: "Layout1" },
         defaultDarkMode: { type: Boolean, default: true },
+        enabledThemes: {
+            type: [String],
+            default: ["Layout1", "Layout6", "Layout7", "Layout8"],
+        },
     },
 }, { timestamps: true });
 

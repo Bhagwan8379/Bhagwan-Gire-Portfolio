@@ -27,7 +27,10 @@ const NAV_LINKS = [
  * Includes BG circular emblem, Ctrl+K Command Palette trigger,
  * animated active section pill, Resume CTA, and Theme Switcher.
  */
-const NavbarTheme8 = ({ LayoutChanage, layout }) => {
+const NavbarTheme8 = ({ LayoutChanage, layout, enabledThemes }) => {
+  const availableThemes = Array.isArray(enabledThemes) && enabledThemes.length > 0
+    ? THEMES.filter((t) => enabledThemes.includes(t.key))
+    : THEMES;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -94,6 +97,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout }) => {
         onNavigate={scrollTo}
         LayoutChanage={LayoutChanage}
         currentLayout={layout}
+        enabledThemes={enabledThemes}
       />
 
       <header
@@ -201,6 +205,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout }) => {
             </nav>
 
             {/* Right Action Pills: Theme Switcher + Resume */}
+            {availableThemes.length > 1 && (
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
@@ -221,7 +226,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout }) => {
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                     className="absolute right-0 mt-2 w-52 rounded-2xl bg-[#fafafa] border border-[rgba(43,43,43,0.14)] p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.12)]"
                   >
-                    {THEMES.map((theme) => (
+                    {availableThemes.map((theme) => (
                       <button
                         key={theme.key}
                         type="button"
@@ -245,6 +250,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout }) => {
                 )}
               </AnimatePresence>
             </div>
+            )}
 
             <a
               href={Resume}
@@ -312,12 +318,13 @@ const NavbarTheme8 = ({ LayoutChanage, layout }) => {
                 ))}
               </div>
 
+              {availableThemes.length > 1 && (
               <div className="pt-2 border-t border-[rgba(43,43,43,0.1)] space-y-2">
                 <p className="px-2 text-[10px] tg-mono uppercase tracking-[0.16em] text-[#767676]">
                   Switch Theme
                 </p>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {THEMES.map((theme) => (
+                  {availableThemes.map((theme) => (
                     <button
                       key={theme.key}
                       type="button"
@@ -336,6 +343,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout }) => {
                   ))}
                 </div>
               </div>
+              )}
 
               <a
                 href={Resume}
