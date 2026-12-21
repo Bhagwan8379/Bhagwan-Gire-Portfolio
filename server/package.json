@@ -4,8 +4,7 @@
   "description": "",
   "main": "index.js",
   "engines": {
-    "node": "20.11.0",
-    "npm": "10.2.4"
+    "node": "26.x"
   },
   "scripts": {
     "start": "node index.js"
