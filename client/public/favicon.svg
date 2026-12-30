@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="obsBg" cx="46%" cy="40%" r="56%">
+      <stop offset="0%" stop-color="#19202D"/>
+      <stop offset="60%" stop-color="#090C12"/>
+      <stop offset="100%" stop-color="#030407"/>
+    </radialGradient>
+    <linearGradient id="ringBase" x1="80" y1="80" x2="432" y2="432" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF1E38"/>
+      <stop offset="46%" stop-color="#E11D48"/>
+      <stop offset="54%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#00F062"/>
+    </linearGradient>
+    <linearGradient id="ringRedHi" x1="30" y1="310" x2="360" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF1736" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#FF2A44"/>
+      <stop offset="75%" stop-color="#FF4757"/>
+      <stop offset="100%" stop-color="#FF2A44" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ringGreenHi" x1="480" y1="200" x2="170" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FF6A" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#00F56B"/>
+      <stop offset="75%" stop-color="#22FF88"/>
+      <stop offset="100%" stop-color="#00C853" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="120" y1="140" x2="250" y2="345" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E5ECF4"/>
+      <stop offset="100%" stop-color="#9BA8BA"/>
+    </linearGradient>
+    <linearGradient id="silverG" x1="250" y1="215" x2="405" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E5ECF4"/>
+      <stop offset="100%" stop-color="#9BA8BA"/>
+    </linearGradient>
+    <linearGradient id="swRed" x1="100" y1="365" x2="418" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF1736"/>
+      <stop offset="65%" stop-color="#FF2D46"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <linearGradient id="swGreen" x1="128" y1="376" x2="402" y2="205" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FA6E"/>
+      <stop offset="58%" stop-color="#00C853"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="crownL" x1="0" y1="-40" x2="0" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="crownR" x1="0" y1="-40" x2="60" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <radialGradient id="glintRed" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#FF334B"/>
+      <stop offset="100%" stop-color="#FF1736" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glintGreen" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#00FF6A"/>
+      <stop offset="100%" stop-color="#00E65B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Crisp circular obsidian badge -->
+  <circle cx="256" cy="256" r="240" fill="url(#obsBg)"/>
+
+  <!-- Seamless Dual-Energy Neon Ring -->
+  <circle cx="256" cy="256" r="228" fill="none" stroke="url(#ringBase)" stroke-width="13"/>
+  <path d="M 102 424 A 228 228 0 0 1 398 78" fill="none" stroke="url(#ringRedHi)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M 412 88 A 228 228 0 0 1 114 434" fill="none" stroke="url(#ringGreenHi)" stroke-width="15" stroke-linecap="round"/>
+
+  <!-- Ring catchlight glints -->
+  <circle cx="32" cy="210" r="24" fill="url(#glintRed)"/>
+  <circle cx="404" cy="429" r="22" fill="url(#glintGreen)"/>
+
+  <g id="emblemMain">
+    <!-- Tilted Silver Crown above B -->
+    <g transform="translate(154, 110) rotate(-16)">
+      <path d="M -50 14 L -58 -22 L -25 -2 L 0 -36 L 25 -2 L 58 -22 L 50 14 C 24 6, -24 6, -50 14 Z" fill="url(#crownR)" stroke="#05070B" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M -50 14 L -58 -22 L -25 -2 L 0 -36 L 0 9 C -18 9, -35 11, -50 14 Z" fill="url(#crownL)"/>
+      <path d="M -48 18 C -20 10, 20 10, 48 18 L 44 27 C 18 20, -18 20, -44 27 Z" fill="#FF243D"/>
+      <path d="M 0 -20 L 7 -9 L 0 2 L -7 -9 Z" fill="#0B0F17"/>
+      <circle cx="-58" cy="-26" r="7" fill="#FFFFFF"/>
+      <circle cx="0" cy="-40" r="8" fill="#FFFFFF"/>
+      <circle cx="58" cy="-26" r="7" fill="#FFFFFF"/>
+    </g>
+
+    <!-- Bold Italic Metallic B (100% crisp full bowls) -->
+    <path fill="url(#silver)" fill-rule="evenodd" d="
+      M 132 146 L 222 146
+      C 264 146, 274 176, 262 204
+      C 254 222, 238 232, 218 236
+      C 242 243, 254 264, 246 292
+      C 236 322, 208 338, 162 338
+      L 96 338 Z
+      M 164 178 L 156 220 L 194 220
+      C 210 220, 220 214, 223 201
+      C 226 188, 219 178, 204 178 Z
+      M 149 252 L 140 302 L 176 302
+      C 194 302, 205 293, 209 278
+      C 213 263, 205 252, 189 252 Z
+    "/>
+
+    <!-- Dynamic Red & Emerald Green Swoosh flowing gracefully under B, between B-G, and flaring over G -->
+    <path d="M 102 368 C 186 346, 242 246, 414 180 C 318 202, 248 292, 164 358 C 138 368, 118 370, 102 368 Z" fill="url(#swRed)"/>
+    <path d="M 132 374 C 210 358, 268 262, 396 202 C 316 228, 262 318, 188 366 C 166 376, 148 376, 132 374 Z" fill="url(#swGreen)"/>
+
+    <!-- Clean dark halo behind G so G sits crisply atop the swoosh -->
+    <path fill="#05070B" d="
+      M 304 216 L 414 216 L 386 262 L 310 262 C 288 262, 276 274, 276 294 C 276 314, 288 326, 310 326 L 348 326 L 348 314 L 306 314 L 322 270 L 404 270 L 404 374 L 302 374 C 246 374, 216 342, 216 294 C 216 246, 248 216, 304 216 Z
+    "/>
+
+    <!-- Bold Geometric Metallic G -->
+    <path fill="url(#silverG)" d="
+      M 304 224 L 406 224 L 382 256 L 308 256
+      C 282 256, 268 272, 268 296
+      C 268 320, 282 336, 308 336
+      L 354 336 L 354 310 L 312 310 L 326 280
+      L 396 280 L 396 368 L 302 368
+      C 250 368, 224 340, 224 296
+      C 224 252, 252 224, 304 224 Z
+    "/>
+  </g>
+
+  <!-- Clean Developer </> Footer Mark -->
+  <g id="codeMark">
+    <line x1="158" y1="416" x2="210" y2="416" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+    <line x1="302" y1="416" x2="354" y2="416" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 244 404 L 228 416 L 244 428" fill="none" stroke="#E2E8F0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 268 404 L 284 416 L 268 428" fill="none" stroke="#E2E8F0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="262" y1="400" x2="250" y2="432" stroke="#E2E8F0" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>
