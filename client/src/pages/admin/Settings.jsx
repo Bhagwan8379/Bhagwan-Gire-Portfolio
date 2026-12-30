@@ -18,7 +18,6 @@ import {
     useUpdateSiteSettingsMutation,
 } from '../../redux/api/adminExtendedApi';
 import { AdminPageHeader, StatusBadge } from './components/AdminPrimitives';
-import ResumeManager from './components/ResumeManager';
 import { THEME_CATALOG, getEnabledThemeIds } from '../../themes/themeVisibility';
 
 const Settings = () => {
@@ -160,8 +159,6 @@ const Settings = () => {
                     );
                 })}
             </div>
-
-            {activeTab === 'profile' && <ResumeManager />}
 
             <form onSubmit={handleSave} className="adm-card rounded-2xl p-6 space-y-5">
                 {activeTab === 'profile' && (
