@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import '../Theme1/Theme1.css';
 import CommandPalette from '../Theme1/components/CommandPalette';
-import { A3_PROFILE } from '../Theme1/data/portfolioData';
+import { useResumeUrl } from '../utils/useResumeUrl';
 
 const A3_NAV_ITEMS = [
     { id: 'home', label: 'Home' },
@@ -45,6 +45,7 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage, enabledT
     const mobileThemeRef = useRef(null);
     const modeAttr = isDark ? 'dark' : 'light';
     const currentLayout = layout || 'Layout1';
+    const resumeUrl = useResumeUrl();
 
     useEffect(() => {
         const onScroll = () => {
@@ -287,7 +288,7 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage, enabledT
                             </button>
 
                             <a
-                                href={A3_PROFILE.resumePdf}
+                                href={resumeUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="tg-glow-btn !py-1 !pr-3.5 !pl-1 !text-xs"
@@ -410,7 +411,7 @@ const Navbar = ({ layout = 'Layout1', isDark, setIsDark, LayoutChanage, enabledT
                                         <span>Quick Jump</span>
                                     </button>
                                     <a
-                                        href={A3_PROFILE.resumePdf}
+                                        href={resumeUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={() => setMobileOpen(false)}

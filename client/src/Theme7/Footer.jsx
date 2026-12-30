@@ -1,13 +1,14 @@
 // eslint-disable-next-line no-unused-vars
 import React from 'react';
 import { safeUrl } from '../utils/safeUrl';
+import defaultResumePdf from '../assets/Bhagwan_Gire-Resume.pdf';
 import { useInk } from './InkContext';
 
 const FooterTheme7 = () => {
   const { portfolioData } = useInk();
   const { profile } = portfolioData;
   const year = new Date().getFullYear();
-  const resumeHref = safeUrl(profile.resumeUrl);
+  const resumeHref = safeUrl(profile.resumeUrl) || defaultResumePdf;
 
   const scrollTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });

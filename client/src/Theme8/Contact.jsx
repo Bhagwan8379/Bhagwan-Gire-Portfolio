@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSendMessageMutation } from '../redux/api/contactApi';
-import Resume from '../assets/Bhagwan_Gire-Resume.pdf';
+import { useResumeUrl } from '../utils/useResumeUrl';
 import { CONTACT_DETAILS, FAQ_ITEMS } from './assets/portfolioData';
 
 const contactSchema = yup.object({
@@ -30,6 +30,7 @@ const contactSchema = yup.object({
  * Editorial Studio FAQ Accordion + Interactive "Send Hello" + Direct Inquiry Form.
  */
 const ContactTheme8 = () => {
+  const resumeUrl = useResumeUrl();
   const [sendMessage, { isLoading }] = useSendMessageMutation();
   const [sent, setSent] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
@@ -289,7 +290,7 @@ const ContactTheme8 = () => {
                     </a>
                   ))}
                   <a
-                    href={Resume}
+                    href={resumeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="py-3.5 flex items-center justify-between text-sm font-medium text-[#141414] hover:text-[#fc4778] transition-colors group"

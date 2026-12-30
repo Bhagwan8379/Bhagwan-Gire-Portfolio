@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import Resume from '../../assets/Bhagwan_Gire-Resume.pdf';
+import { useResumeUrl } from '../../utils/useResumeUrl';
 import { CONTACT_DETAILS, SELECTED_WORK } from '../assets/portfolioData';
 
 const SECTION_COMMANDS = [
@@ -37,6 +37,7 @@ const THEME_COMMANDS = [
  * Studio Command Palette (Ctrl+K / Cmd+K) inspired by Thinking Gods' global search pill.
  */
 const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayout, enabledThemes }) => {
+  const resumeUrl = useResumeUrl();
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef(null);
@@ -85,7 +86,7 @@ const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayou
         label: 'Open Resume PDF',
         badge: 'PDF',
         icon: FileText,
-        action: () => window.open(Resume, '_blank', 'noopener,noreferrer'),
+        action: () => window.open(resumeUrl, '_blank', 'noopener,noreferrer'),
       },
       ...(Array.isArray(enabledThemes) && enabledThemes.length <= 1
         ? []
@@ -106,7 +107,7 @@ const CommandPalette = ({ open, onClose, onNavigate, LayoutChanage, currentLayou
         item.group.toLowerCase().includes(q) ||
         item.badge.toLowerCase().includes(q)
     );
-  }, [query, onNavigate, LayoutChanage, currentLayout, enabledThemes]);
+  }, [query, onNavigate, LayoutChanage, currentLayout, enabledThemes, resumeUrl]);
 
   useEffect(() => {
     setActiveIdx(0);

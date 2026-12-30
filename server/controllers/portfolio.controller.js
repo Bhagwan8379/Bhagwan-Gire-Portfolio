@@ -13,8 +13,14 @@ const CACHE_TTL_MS = 10 * 1000;
 
 const sanitizePublicSettings = (doc) => {
     if (!doc) return null;
+    const rawProfile = doc.profile || {};
+    const {
+        resumePublicId: _omitPublicId,
+        resumeResourceType: _omitResourceType,
+        ...publicProfile
+    } = rawProfile;
     return {
-        profile: doc.profile || {},
+        profile: publicProfile,
         socials: doc.socials || {},
         seo: doc.seo || {},
         features: doc.features || {},

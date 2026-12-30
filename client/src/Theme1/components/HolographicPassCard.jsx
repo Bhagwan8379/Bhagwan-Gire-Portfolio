@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { RotateCw, ArrowUpRight, ShieldCheck, Cpu } from 'lucide-react';
 import { A3_PROFILE, A3_MAIN_TECH_TAGS } from '../data/portfolioData';
+import { useResumeUrl } from '../../utils/useResumeUrl';
 
 /**
  * 3D Interactive Holographic Developer Pass Card.
  * Tracks mouse pointer for 3D tilt + foil sheen and flips 180deg in 3D on click/tap.
  */
 const HolographicPassCard = ({ isDark }) => {
+    const resumeUrl = useResumeUrl();
     const [flipped, setFlipped] = useState(false);
     const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
     const [imgSrc, setImgSrc] = useState(A3_PROFILE.portraitPrimary);
@@ -216,7 +218,7 @@ const HolographicPassCard = ({ isDark }) => {
                     {/* Bottom Resume CTA */}
                     <div className="space-y-2.5 pt-3 border-t" style={{ borderColor: 'var(--a3-hair)' }}>
                         <a
-                            href={A3_PROFILE.resumePdf}
+                            href={resumeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}

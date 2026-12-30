@@ -18,6 +18,7 @@ import {
     useUpdateSiteSettingsMutation,
 } from '../../redux/api/adminExtendedApi';
 import { AdminPageHeader, StatusBadge } from './components/AdminPrimitives';
+import ResumeManager from './components/ResumeManager';
 import { THEME_CATALOG, getEnabledThemeIds } from '../../themes/themeVisibility';
 
 const Settings = () => {
@@ -82,8 +83,12 @@ const Settings = () => {
     const handleSave = async (e) => {
         e.preventDefault();
         if (!form) return;
+        const editableProfile = { ...(form.profile || {}) };
+        ['resumeUrl', 'resumePublicId', 'resumeResourceType', 'resumeFileName', 'resumeFileSize', 'resumeUpdatedAt'].forEach((key) => {
+            delete editableProfile[key];
+        });
         try {
-            await updateSettings(form).unwrap();
+            await updateSettings({ ...form, profile: editableProfile }).unwrap();
             try {
                 localStorage.setItem('pf_intro_audio_enabled', String(form.features.enableIntroAudio !== false));
             } catch {
@@ -155,6 +160,8 @@ const Settings = () => {
                     );
                 })}
             </div>
+
+            {activeTab === 'profile' && <ResumeManager />}
 
             <form onSubmit={handleSave} className="adm-card rounded-2xl p-6 space-y-5">
                 {activeTab === 'profile' && (

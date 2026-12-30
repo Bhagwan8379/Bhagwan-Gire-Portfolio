@@ -4,11 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, ArrowUpRight, Copy, Check, Sun, Moon, X } from 'lucide-react';
 import { A3_PROFILE } from '../data/portfolioData';
+import { useResumeUrl } from '../../utils/useResumeUrl';
 
 /**
  * Ctrl+K Quick Search & Navigation Menu (Thinking Gods Navigation Bar Search reference).
  */
 const CommandPalette = ({ open, onClose, isDark, setIsDark, LayoutChanage, enabledThemes, jumpTo }) => {
+    const resumeUrl = useResumeUrl();
     const [query, setQuery] = useState('');
     const [copied, setCopied] = useState(false);
     const themeOptions = [
@@ -54,7 +56,7 @@ const CommandPalette = ({ open, onClose, isDark, setIsDark, LayoutChanage, enabl
             group: 'Action',
             label: 'Open Resume PDF',
             run: () => {
-                window.open(A3_PROFILE.resumePdf, '_blank', 'noopener,noreferrer');
+                window.open(resumeUrl, '_blank', 'noopener,noreferrer');
                 onClose();
             },
         },

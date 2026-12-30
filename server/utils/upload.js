@@ -41,3 +41,16 @@ exports.uploadCertificationFiles = multer({
     { name: "hero", maxCount: 1 },
     { name: "certificateFile", maxCount: 1 },
 ]);
+
+exports.uploadResumeFile = multer({
+    storage: Storage,
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname || "").toLowerCase();
+        const mime = (file.mimetype || "").toLowerCase();
+        if (ext === ".pdf" || mime === "application/pdf" || mime === "application/x-pdf") {
+            return cb(null, true);
+        }
+        return cb(new Error("Only PDF files (.pdf) are allowed for resume upload."));
+    },
+}).single("resume");

@@ -13,6 +13,11 @@ const siteSettingsSchema = new mongoose.Schema({
         availabilityStatus: { type: String, enum: ["available", "freelance", "busy"], default: "available" },
         availabilityText: { type: String, default: "Available for Work" },
         resumeUrl: { type: String, default: "" },
+        resumePublicId: { type: String, default: "" },
+        resumeResourceType: { type: String, default: "" },
+        resumeFileName: { type: String, default: "" },
+        resumeFileSize: { type: Number, default: 0 },
+        resumeUpdatedAt: { type: Date, default: null },
         avatarUrl: { type: String, default: "https://res.cloudinary.com/dmolheokh/image/upload/v1744097393/Bhagwan_au3zhm.jpg" },
     },
     socials: {

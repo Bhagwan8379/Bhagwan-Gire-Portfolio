@@ -178,6 +178,10 @@ export const adminExtendedApi = createApi({
             query: (body) => ({ url: "/settings", method: "PUT", body }),
             invalidatesTags: ["settings", "publicPortfolio"],
         }),
+        UpdateResume: builder.mutation({
+            query: (formData) => ({ url: "/settings/resume", method: "PUT", body: formData }),
+            invalidatesTags: ["settings", "publicPortfolio"],
+        }),
         GetSystemHealth: builder.query({
             query: () => "/settings/system-health",
             transformResponse: (res) => res.result,
@@ -285,6 +289,7 @@ export const {
     useResetAnalyticsMutation,
     useGetSiteSettingsQuery,
     useUpdateSiteSettingsMutation,
+    useUpdateResumeMutation,
     useGetSystemHealthQuery,
     useLazyExportBackupQuery,
     useGetWhatsAppStatusQuery,

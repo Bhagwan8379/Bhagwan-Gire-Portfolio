@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-unused-vars
 import React, { useEffect, useState } from 'react';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
-import Resume from '../assets/Bhagwan_Gire-Resume.pdf';
+import { useResumeUrl } from '../utils/useResumeUrl';
 import { CONTACT_DETAILS } from './assets/portfolioData';
 import MeshFlowCanvas from './components/MeshFlowCanvas';
 
@@ -12,6 +12,7 @@ import MeshFlowCanvas from './components/MeshFlowCanvas';
  * - Dual pill CTAs + 4-column structured links + live IST local clock
  */
 const FooterTheme8 = () => {
+  const resumeUrl = useResumeUrl();
   const [localTime, setLocalTime] = useState('');
 
   useEffect(() => {
@@ -168,7 +169,7 @@ const FooterTheme8 = () => {
             </p>
             <div className="flex flex-col gap-2 items-start">
               <a
-                href={Resume}
+                href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-[#fc4778] transition-colors"

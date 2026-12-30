@@ -14,6 +14,7 @@ const Skills = lazy(() => import('./pages/admin/Skills'));
 const Experience = lazy(() => import('./pages/admin/Experience'));
 const Education = lazy(() => import('./pages/admin/Education'));
 const Certifications = lazy(() => import('./pages/admin/Certifications'));
+const Resume = lazy(() => import('./pages/admin/Resume'));
 const Blog = lazy(() => import('./pages/admin/Blog'));
 const Testimonials = lazy(() => import('./pages/admin/Testimonials'));
 const Contact = lazy(() => import('./pages/admin/Contact'));
@@ -71,6 +72,7 @@ const App = () => {
           <Route path='experience' element={<Experience />} />
           <Route path='education' element={<Education />} />
           <Route path='certifications' element={<Certifications />} />
+          <Route path='resume' element={<Resume />} />
           <Route path='blog' element={<Blog />} />
           <Route path='testimonials' element={<Testimonials />} />
           <Route path='emails' element={<Emails />} />

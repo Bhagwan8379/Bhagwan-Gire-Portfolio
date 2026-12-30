@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Layers, Menu, Search, X } from 'lucide-react';
-import Resume from '../assets/Bhagwan_Gire-Resume.pdf';
+import { useResumeUrl } from '../utils/useResumeUrl';
 import CommandPalette from './components/CommandPalette';
 import './Theme8.css';
 
@@ -28,6 +28,7 @@ const NAV_LINKS = [
  * animated active section pill, Resume CTA, and Theme Switcher.
  */
 const NavbarTheme8 = ({ LayoutChanage, layout, enabledThemes }) => {
+  const resumeUrl = useResumeUrl();
   const availableThemes = Array.isArray(enabledThemes) && enabledThemes.length > 0
     ? THEMES.filter((t) => enabledThemes.includes(t.key))
     : THEMES;
@@ -253,7 +254,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout, enabledThemes }) => {
             )}
 
             <a
-              href={Resume}
+              href={resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
               data-magnetic
@@ -346,7 +347,7 @@ const NavbarTheme8 = ({ LayoutChanage, layout, enabledThemes }) => {
               )}
 
               <a
-                href={Resume}
+                href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full py-2.5 rounded-full bg-[#fc4778] text-white text-xs tg-mono uppercase tracking-wider font-bold flex items-center justify-center gap-1.5"

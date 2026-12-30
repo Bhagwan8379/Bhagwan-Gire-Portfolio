@@ -6,6 +6,7 @@ import {
     FolderKanban,
     Inbox,
     Cpu,
+    FileCheck2,
     FileText,
     Eye,
     Download,
@@ -298,9 +299,10 @@ const Dashboard = () => {
                 <div className="adm-mono text-[10.5px] uppercase tracking-wider font-bold" style={{ color: 'var(--adm-muted)' }}>
                     Quick Launch Actions
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
                     {[
                         { label: 'New Project', icon: Plus, onClick: () => navigate('/admin/projects'), primary: true },
+                        { label: 'Update Resume', icon: FileCheck2, onClick: () => navigate('/admin/resume') },
                         { label: 'Add Skill', icon: Cpu, onClick: () => navigate('/admin/skills') },
                         { label: 'Write Blog', icon: FileText, onClick: () => navigate('/admin/blog') },
                         { label: 'Compose Email', icon: Mail, onClick: () => navigate('/admin/emails') },

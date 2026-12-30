@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Menu, X } from 'lucide-react';
-import Resume from '../assets/Bhagwan_Gire-Resume.pdf';
+import { useResumeUrl } from '../utils/useResumeUrl';
 import './Theme6.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -22,6 +22,7 @@ const LAYOUTS = [
 ];
 
 const NavbarTheme6 = ({ LayoutChanage, layout, enabledThemes }) => {
+    const resumeUrl = useResumeUrl();
     const availableLayouts = Array.isArray(enabledThemes) && enabledThemes.length > 0
         ? LAYOUTS.filter((item) => enabledThemes.includes(item.key))
         : LAYOUTS;
@@ -238,7 +239,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout, enabledThemes }) => {
                     }} className="nav-desktop-actions">
                         {/* Resume */}
                         <a
-                            href={Resume}
+                            href={resumeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
@@ -474,7 +475,7 @@ const NavbarTheme6 = ({ LayoutChanage, layout, enabledThemes }) => {
 
                 {/* Resume button */}
                 <a
-                    href={Resume}
+                    href={resumeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setMobileOpen(false)}
